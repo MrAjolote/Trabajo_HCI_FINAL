@@ -1,267 +1,1046 @@
-/* Movikids · Landing interactiva (HU 01-48 core). Estado en memoria, sin backend. */
+/* Movikids · Web Padre & Espacio del Niño (30 HU core). Persistencia en localStorage y control estricto de audio. */
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const h = (t, p = {}, ...k) => { const e = document.createElement(t);
-  for (const [a, v] of Object.entries(p)) (a in e && !a.includes('-')) ? e[a] = v : e.setAttribute(a, v);
-  k.forEach(x => e.append(x)); return e; };
-const fm = m => { m = Math.max(0, Math.round(m)); return m >= 60 ? `${m / 60 | 0} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
-const say = t => { if (S.voice && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(t); u.lang = 'es-PE'; u.rate = .9; u.pitch = 1.2; speechSynthesis.speak(u); } };
-const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], mailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-
-const S = {
-  acct: { mail: 'padre@movikids.app', pw: 'movikids1' }, in: false, tok: false, saved: true, fresh: false,
-  kid: { nick: 'Lucho', age: 6 }, limit: 120, used: 70, extra: 0, pending: { min: 10 }, paused: false, done: false,
-  streak: 5, points: 120, use: [70, 95, 60, 120, 80, 45, 110], cl: [':)', ':)', ':|', ':)', ':(', ':|', ':)'],
-  days: ['✓', '✓', '✓', '✓', '✓', '✗', '—'], voice: true, notify: true, night: { on: true, from: '21:00', to: '07:00' },
-  rules: { 'Terminar la tarea': 1, 'Terminar de comer': 1, 'Ordenar los juguetes': 0, 'Cepillarse los dientes': 0 },
-  acts: { 'Dibujar': 1, 'Jugar con la pelota': 1, 'Jugar con juguetes': 0, 'Ayudar en casa': 0, 'Escuchar un cuento': 0, 'Jugar con muñecas': 1 },
-  cg: [], nt: [{ t: 'terminó su tiempo de hoy', s: 'Dentro del límite', w: 'Ahora' }, { t: 'terminó su tiempo de hoy', s: 'Con 10 min extra aprobados', w: 'Ayer' }],
-  code: null, exp: 0, age: null, draft: 60
+const h = (t, p = {}, ...k) => {
+  const e = document.createElement(t);
+  for (const [a, v] of Object.entries(p)) {
+    if (a === 'className') e.className = v;
+    else if (a.startsWith('on') && typeof v === 'function') e[a] = v;
+    else if (a in e && !a.includes('-') && a !== 'list') e[a] = v;
+    else e.setAttribute(a, v);
+  }
+  k.forEach(x => { if (x !== null && x !== undefined && x !== false) e.append(x); });
+  return e;
 };
-S.kids = [S.kid]; S.cur = 0; S.adding = false; // varios niños: el estado de cada uno se guarda en su objeto (ver stash/load)
-const T = { home: 'Movikids', registro: 'Crear cuenta', login: 'Iniciar sesión', forgot: 'Recuperar acceso', forgotok: 'Revisa tu correo', reset: 'Nueva contraseña', consent: 'Aviso de privacidad', perfil: 'Perfil del niño', limite: 'Límite diario',
-  inicio: 'Dashboard', control: 'Control de tiempo', informes: 'Informes', descanso: 'Horario de descanso', reglas: 'Reglas del hogar', cuidadores: 'Cuidadores', notif: 'Notificaciones', privacidad: 'Privacidad', config: 'Configuración', nino: 'Vista del niño' };
-const KV = ['inicio', 'control', 'informes', 'notif', 'config', 'nino']; // vistas que dependen del niño elegido
-const AUTH = ['home', 'registro', 'login', 'forgot', 'forgotok', 'reset', 'consent', 'perfil', 'limite'];
-const total = () => S.limit + S.extra, left = () => Math.max(0, total() - S.used), calm = () => S.cl.filter(x => x === ':)').length;
+const fm = m => { m = Math.max(0, Math.round(m)); return m >= 60 ? `${m / 60 | 0} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
+const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], mailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const STORAGE_KEY = 'movikids_state_v1';
+
+/* ---------- Control de Audio (Fix Bug 1: detener siempre al cambiar de interfaz o vista) ---------- */
+let audioToken = 0, activeSpeakBtn = null;
+function stopAudio() {
+  audioToken++;
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); } catch (_) {}
+  }
+  if (activeSpeakBtn) {
+    activeSpeakBtn.textContent = '♪ Escuchar';
+    activeSpeakBtn.setAttribute('aria-pressed', 'false');
+    activeSpeakBtn = null;
+  }
+}
+function say(t, btn) {
+  const wasSame = btn && activeSpeakBtn === btn;
+  stopAudio();
+  if (wasSame) return;
+  if (!S.voice) {
+    if (btn) {
+      const note = $('#c-audio-note');
+      if (note) note.textContent = 'El audio suave está silenciado en Notificaciones (se mantiene el aviso visual).';
+    }
+    return;
+  }
+  if (!('speechSynthesis' in window) || !t) return;
+  const tok = audioToken;
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'es-PE'; u.rate = 0.9; u.pitch = 1.2;
+  if (btn) {
+    activeSpeakBtn = btn;
+    btn.textContent = '■ Detener audio';
+    btn.setAttribute('aria-pressed', 'true');
+  }
+  const done = () => {
+    if (tok !== audioToken) return;
+    if (activeSpeakBtn) {
+      activeSpeakBtn.textContent = '♪ Escuchar';
+      activeSpeakBtn.setAttribute('aria-pressed', 'false');
+      activeSpeakBtn = null;
+    }
+  };
+  u.onend = done;
+  u.onerror = done;
+  try { speechSynthesis.speak(u); } catch (_) { done(); }
+}
+
+/* ---------- Estado y Datos Demo ---------- */
+function makeChild(nick, age, demo = false) {
+  if (demo) {
+    const cal = Array(31).fill('—');
+    [0, 1, 2, 4, 5, 6, 7, 8].forEach(i => cal[i] = '✓');
+    cal[3] = '×';
+    return {
+      nick, age, petName: 'Nube', petNamed: true, linked: true,
+      limit: 120, used: 70, extra: 0, pending: { min: 10 }, extraUsedToday: false, extraResponse: null,
+      paused: false, done: false, streak: 5, points: 120,
+      use: [70, 95, 60, 120, 80, 45, 110],
+      days: ['✓', '✓', '✓', '✓', '✓', '✗', '—'],
+      calendar: cal, todayDay: 10,
+      code: null, exp: 0,
+      nt: [
+        { t: 'terminó su tiempo de hoy', s: 'Dentro del límite', w: 'Ahora' },
+        { t: 'terminó su tiempo de hoy', s: 'Con 10 min extra aprobados', w: 'Ayer' }
+      ],
+      kidPhase: 'active', chosenActivity: null, farewellOption: 'Buenas noches'
+    };
+  }
+  return {
+    nick, age, petName: 'Nube', petNamed: false, linked: false,
+    limit: 60, used: 0, extra: 0, pending: null, extraUsedToday: false, extraResponse: null,
+    paused: false, done: false, streak: 0, points: 0,
+    use: [0, 0, 0, 0, 0, 0, 0],
+    days: Array(7).fill('—'),
+    calendar: Array(31).fill('—'), todayDay: 10,
+    code: null, exp: 0, nt: [],
+    kidPhase: 'active', chosenActivity: null, farewellOption: 'Buenas noches'
+  };
+}
+
+function defaultState() {
+  const demoKid = makeChild('Lucho', 6, true);
+  return {
+    acct: { mail: 'padre@movikids.app', pw: 'movikids1' },
+    in: false, saved: true, fresh: false, consent: true,
+    mode: 'parent', parentView: 'home', childView: 'mascot', childKidIndex: 0,
+    kids: [demoKid], cur: 0, adding: false,
+    kid: demoKid,
+    ...demoKid,
+    voice: true, notify: true,
+    rules: { 'Terminar la tarea': 1, 'Terminar de comer': 1, 'Ordenar los juguetes': 0, 'Cepillarse los dientes': 0 },
+    acts: { 'Dibujar': 1, 'Jugar con la pelota': 1, 'Jugar con juguetes': 0, 'Ayudar en casa': 0, 'Escuchar un cuento': 0, 'Jugar con muñecas': 1 },
+    age: null, draft: 60,
+    drafts: { rMail: '', pNick: '', pAge: null, rNew: '', aNew: '', petName: '', pin: ['', '', '', ''] }
+  };
+}
+
+let S = defaultState();
+
+const T = {
+  home: 'Movikids', registro: 'Crear cuenta', login: 'Iniciar sesión',
+  consent: 'Aviso de privacidad', perfil: 'Perfil del niño', limite: 'Límite diario',
+  inicio: 'Dashboard', control: 'Control de tiempo', informes: 'Informes',
+  reglas: 'Reglas del hogar', notif: 'Notificaciones', privacidad: 'Privacidad'
+};
+const KV = ['inicio', 'control', 'informes', 'notif', 'privacidad'];
+const AUTH = ['home', 'registro', 'login', 'consent', 'perfil', 'limite'];
+const PER = ['limit', 'used', 'extra', 'pending', 'extraUsedToday', 'extraResponse', 'paused', 'done', 'streak', 'points', 'use', 'days', 'calendar', 'todayDay', 'code', 'exp', 'nt', 'petName', 'petNamed', 'linked', 'kidPhase', 'chosenActivity', 'farewellOption'];
+
+const stash = () => {
+  const k = S.kids[S.cur];
+  if (k) PER.forEach(p => { k[p] = S[p]; });
+};
+const load = i => {
+  if (!S.kids.length) return;
+  S.cur = Math.max(0, Math.min(i, S.kids.length - 1));
+  S.kid = S.kids[S.cur];
+  PER.forEach(p => { if (p in S.kid) S[p] = S.kid[p]; });
+};
+const activeChild = () => S.kids[S.childKidIndex] || S.kids[S.cur] || S.kid;
+
+const total = (k = S) => (k.limit || 0) + (k.extra || 0);
+const left = (k = S) => Math.max(0, total(k) - (k.used || 0));
 const sel = o => Object.keys(o).filter(k => o[k]);
 const byAge = a => a <= 5 ? 0 : a <= 7 ? 1 : 2;
-const msgs = { // HU-44: avisos adaptados a la edad
-  warn: n => [`¡${n}, ya casi! Quedan 5 minutitos.`, `${n}, quedan 5 minutos. Vamos guardando lo que haces.`, `${n}, quedan 5 minutos de pantalla. Termina lo que haces y guarda tu avance.`],
-  rest: n => [`¡Hora de descansar, ${n}! Vamos a jugar sin pantalla.`, `Terminó tu tiempo de hoy, ${n}. Elige una actividad.`, `Tu tiempo de hoy terminó, ${n}. Elige una actividad sin pantalla y vuelve mañana.`]
-};
-const reset = () => Object.assign(S, { used: 0, extra: 0, pending: null, streak: 0, points: 0, cl: [], days: Array(7).fill('—'), use: Array(7).fill(0), done: false, paused: false, nt: [] });
+const dup = (n, pool) => pool.some(k => k.nick.toLowerCase() === n.toLowerCase());
 
-/* ---------- Navegación ---------- */
+/* HU-44: Avisos adaptados a la edad (4-5, 6-7, 8-9) */
+const msgs = {
+  greet: (n, pet) => [
+    `¡Hola ${n}! Soy ${pet}. Hoy jugamos con calma.`,
+    `¡Hola ${n}! Soy ${pet}. Me alegra acompañarte hoy.`,
+    `Hola ${n}, soy ${pet}. Estoy aquí para acompañarte en tu tiempo de hoy.`
+  ],
+  warnTitle: () => [
+    '¡Ya casi es hora de descansar!',
+    '¡Tus ojos necesitan descansar!',
+    'Quedan 5 minutos de pantalla'
+  ],
+  warnBody: n => [
+    `¡${n}, ya casi! Quedan 5 minutitos. Tus ojos necesitan descansar.`,
+    `${n}, quedan 5 minutos. Vamos guardando lo que haces para descansar la vista.`,
+    `${n}, quedan 5 minutos de pantalla. Termina lo que haces y guarda tu avance para cuidar tus ojos.`
+  ],
+  rest: n => [
+    `¡Hora de descansar, ${n}! Vamos a jugar sin pantalla.`,
+    `Terminó tu tiempo de hoy, ${n}. Elige una actividad sin pantalla.`,
+    `Tu tiempo de hoy terminó, ${n}. Elige una actividad sin pantalla y vuelve mañana.`
+  ]
+};
+
+/* ---------- Persistencia (Fix Bug 2: guardar todo en localStorage) ---------- */
+function readDraftsFromDOM() {
+  if (!S.drafts) S.drafts = {};
+  if ($('#r-mail')) S.drafts.rMail = $('#r-mail').value;
+  if ($('#p-nick')) S.drafts.pNick = $('#p-nick').value;
+  S.drafts.pAge = S.age;
+  if ($('#r-new')) S.drafts.rNew = $('#r-new').value;
+  if ($('#a-new')) S.drafts.aNew = $('#a-new').value;
+  if ($('#pet-name')) S.drafts.petName = $('#pet-name').value;
+  S.drafts.pin = [1, 2, 3, 4].map(n => ($('#pin-' + n)?.value || ''));
+}
+function applyDraftsToDOM() {
+  const d = S.drafts || {};
+  if ($('#r-mail') && d.rMail) $('#r-mail').value = d.rMail;
+  if ($('#p-nick') && d.pNick) $('#p-nick').value = d.pNick;
+  if (d.pAge) {
+    S.age = d.pAge;
+    $$('#p-age .chip').forEach(c => c.setAttribute('aria-pressed', String(+c.textContent === d.pAge)));
+  }
+  if ($('#r-new') && d.rNew) $('#r-new').value = d.rNew;
+  if ($('#a-new') && d.aNew) $('#a-new').value = d.aNew;
+  if ($('#pet-name') && d.petName) $('#pet-name').value = d.petName;
+  if (Array.isArray(d.pin)) d.pin.forEach((v, idx) => { const el = $('#pin-' + (idx + 1)); if (el) el.value = v || ''; });
+}
+function saveState() {
+  stash();
+  readDraftsFromDOM();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+  } catch (_) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    const base = defaultState();
+    S = Object.assign(base, parsed);
+    if (!Array.isArray(S.kids) || !S.kids.length) S.kids = [makeChild('Lucho', 6, true)];
+    S.kids = S.kids.map(k => Object.assign(makeChild(k.nick || 'Niño', k.age || 6, false), k));
+    if (!S.rules || !Object.keys(S.rules).length) S.rules = base.rules;
+    if (!S.acts || !Object.keys(S.acts).length) S.acts = base.acts;
+    if (!S.drafts) S.drafts = base.drafts;
+    load(S.cur || 0);
+  } catch (_) {}
+}
+
+/* ---------- Navegación Padre ---------- */
 function go(v) {
+  stopAudio();
+  if (!T[v]) v = S.in ? 'inicio' : 'home';
   if (!AUTH.includes(v) && !S.in) v = 'login';
-  if (v === 'reset') { $('#f-res').hidden = !S.tok; $('#n-exp').hidden = S.tok; }
+  S.mode = 'parent';
+  S.parentView = v;
+  document.body.classList.remove('mode-child');
+  $('#child-app').hidden = true;
   $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
   document.body.classList.toggle('auth', AUTH.includes(v));
   $$('#side [data-go]').forEach(b => b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   syncNav(v);
   $('#kids').hidden = !KV.includes(v);
-  $('#ttl').textContent = T[v]; render(); scrollTo(0, 0);
-  const f = v === 'home' ? $('#v-home h2') : $('#ttl'); f.tabIndex = -1; f.focus({ preventScroll: true });
+  $('#ttl').textContent = T[v];
+  render();
+  saveState();
+  scrollTo(0, 0);
+  const f = v === 'home' ? $('#v-home h2') : $('#ttl');
+  if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
-/* ---------- Menú desplegable en móvil (heurísticas de Nielsen: estado visible, control del usuario, reconocer antes que recordar) ---------- */
+/* ---------- Navegación Niño ---------- */
+function enterChildMode(forceLink = false) {
+  stopAudio();
+  stash();
+  S.mode = 'child';
+  document.body.classList.add('mode-child');
+  document.body.classList.remove('auth');
+  $('#child-app').hidden = false;
+  const k = activeChild();
+  if (forceLink || !k || !k.linked) {
+    goChild('link');
+  } else {
+    load(S.childKidIndex);
+    if (!k.petNamed) goChild('pet');
+    else goChild(S.childView === 'streak' ? 'streak' : 'mascot');
+  }
+}
+function enterParentMode() {
+  stopAudio();
+  const target = S.in ? (AUTH.includes(S.parentView) ? 'inicio' : S.parentView || 'inicio') : 'home';
+  go(target);
+}
+function goChild(cv) {
+  stopAudio();
+  S.mode = 'child';
+  S.childView = cv;
+  const onboarding = cv === 'link' || cv === 'pet';
+  $('#child-auth').hidden = !onboarding;
+  $('#child-main').hidden = onboarding;
+  if (onboarding) {
+    $('#cv-link').hidden = cv !== 'link';
+    $('#cv-pet').hidden = cv !== 'pet';
+    $('#c-brand-h').textContent = cv === 'link' ? '¡Hola!' : '¡Conoce a tu mascota!';
+    $('#c-brand-p').textContent = cv === 'link' ? 'Tu mascota te está esperando.' : 'Un compañero para disfrutar y descansar.';
+    renderPinHint();
+  } else {
+    $$('#c-side [data-cgo]').forEach(b => b.dataset.cgo === cv ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    $('#c-nt-txt').textContent = cv === 'streak' ? 'Mi racha' : 'Mi mascota';
+    setCNav(false);
+    renderChild();
+  }
+  saveState();
+  scrollTo(0, 0);
+}
+
+/* ---------- Menús desplegables móviles ---------- */
 const side = $('#side'), navT = $('#navtoggle');
 function setNav(open, back) {
   side.classList.toggle('open', open); navT.setAttribute('aria-expanded', String(open));
   if (!open && back) navT.focus();
 }
-function syncNav(v) { // muestra en el botón la sección actual y cierra la lista
+function syncNav(v) {
   const cur = $('#side [data-go="' + v + '"]'); setNav(false);
   if (!cur) return;
   $('#nt-txt').textContent = cur.textContent.trim();
   $('#nt-ico').innerHTML = cur.querySelector('svg').outerHTML;
 }
 navT.addEventListener('click', () => setNav(!side.classList.contains('open')));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) setNav(false, true); });
-document.addEventListener('click', e => { if (side.classList.contains('open') && !e.target.closest('#side')) setNav(false); });
-matchMedia('(min-width:901px)').addEventListener('change', () => setNav(false));
+
+const cSide = $('#c-side'), cNavT = $('#c-navtoggle');
+function setCNav(open, back) {
+  cSide.classList.toggle('open', open); cNavT.setAttribute('aria-expanded', String(open));
+  if (!open && back) cNavT.focus();
+}
+cNavT.addEventListener('click', () => setCNav(!cSide.classList.contains('open')));
+$$('#c-side [data-cgo]').forEach(b => b.addEventListener('click', () => goChild(b.dataset.cgo)));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (side.classList.contains('open')) setNav(false, true);
+    if (cSide.classList.contains('open')) setCNav(false, true);
+  }
+});
+document.addEventListener('click', e => {
+  if (side.classList.contains('open') && !e.target.closest('#side')) setNav(false);
+  if (cSide.classList.contains('open') && !e.target.closest('#c-side')) setCNav(false);
+});
+matchMedia('(min-width:901px)').addEventListener('change', () => { setNav(false); setCNav(false); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (b) { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; } });
 
 /* ---------- Diálogo accesible reutilizable ---------- */
 const dlg = $('#dlg'); let cb = null;
-function ask(t, p, ok, fn, solo) { $('#d-t').textContent = t; $('#d-p').textContent = p; $('#d-ok').textContent = ok; $('#d-cancel').hidden = !!solo; cb = fn; dlg.showModal(); }
-$('#d-ok').onclick = () => { dlg.close(); if (cb) cb(); }; $('#d-cancel').onclick = () => dlg.close();
+function ask(t, p, ok, fn, solo) {
+  $('#d-t').textContent = t; $('#d-p').textContent = p;
+  $('#d-ok').textContent = ok; $('#d-cancel').hidden = !!solo;
+  cb = fn; dlg.showModal();
+}
+$('#d-ok').onclick = () => { dlg.close(); if (cb) cb(); };
+$('#d-cancel').onclick = () => dlg.close();
 
-/* ---------- Render ---------- */
+/* ---------- Render Padre ---------- */
 function render() {
   renderKids();
-  const val = { kid: S.kid.nick, used: S.used, limit: S.limit, left: left(), streak: S.streak, points: S.points, extra: S.extra, calm: calm() };
-  $$('[data-b]').forEach(e => { let v = val[e.dataset.b]; const f = e.dataset.f;
-    e.textContent = f === 'min' ? fm(v) : f === 'yn' ? (v > 0 ? `sí (${v} min)` : 'no') : v; });
+  const val = { kid: S.kid.nick, used: S.used, limit: S.limit, left: left(), streak: S.streak, points: S.points, extra: S.extra };
+  $$('[data-b]').forEach(e => {
+    const v = val[e.dataset.b], f = e.dataset.f;
+    e.textContent = f === 'min' ? fm(v) : f === 'yn' ? (v > 0 ? `sí (${v} min)` : 'no') : v;
+  });
   const txt = `Usaste ${fm(S.used)} de ${fm(total())} · Te quedan ${fm(left())}`;
   $('#rep').textContent = $('#rep2').textContent = txt;
-  const pct = Math.min(100, Math.round(S.used / total() * 100)); $('#pg-i').style.width = pct + '%'; $('#pg').setAttribute('aria-valuenow', pct);
+  const pct = total() ? Math.min(100, Math.round(S.used / total() * 100)) : 100;
+  $('#pg-i').style.width = pct + '%'; $('#pg').setAttribute('aria-valuenow', pct);
   $('#rep-s').textContent = left() > 0 ? 'Estado: dentro del límite' : 'Estado: terminó el tiempo de hoy';
+  $('#rep-done').textContent = S.done ? 'sí' : 'no';
   $('#paused').hidden = !S.paused;
-  const r = S.pending; $('#req').textContent = r ? `${S.kid.nick} pidió «un ratito más»: ${r.min} min. Le quedan ${left()} min.` : 'Sin solicitudes pendientes.';
+  const r = S.pending;
+  $('#req').textContent = r ? `${S.kid.nick} pidió «un ratito más»: ${r.min} min. Le quedan ${left()} min.` : 'Sin solicitudes pendientes.';
   $('#req-y').disabled = $('#req-n').disabled = !r;
   $('#l-v').textContent = S.draft; $('#l-bar').style.width = (S.draft - 30) / 150 * 100 + '%';
-  $('#k-rules').textContent = sel(S.rules).join(', ').toLowerCase() || 'sin condiciones';
-  const row = (arr, fn) => arr.map(fn);
-  $('#days-p').replaceChildren(...row(S.days, (d, i) => h('p', {}, L[i], h('b', {}, d))));
-  $('#days-k').replaceChildren(...row(S.days, (d, i) => h('p', {}, L[i], h('b', {}, d))));
-  $('#days-c').replaceChildren(...row(S.cl.length ? S.cl : Array(7).fill('—'), (d, i) => h('p', {}, L[i], h('b', {}, d))));
-  $('#cl-sum').replaceChildren(...[[':)', 'Cierres tranquilos'], [':|', 'Con molestia'], [':(', 'Con rabieta']].map(([k, n]) => h('p', { className: 'stat' }, h('b', {}, `${k} ${S.cl.filter(x => x === k).length}`), n)));
-  // HU-28 barras
-  const max = Math.max(S.limit, ...S.use) * 1.1, names = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+  // Estado de vínculo y mascota en Dashboard (HU-03 / HU-07)
+  const hasCode = S.code && S.exp > Date.now();
+  const remMin = hasCode ? Math.max(1, Math.ceil((S.exp - Date.now()) / 60000)) : 0;
+  $('#link-info').textContent = S.linked
+    ? `Dispositivo vinculado · Mascota: ${S.petName || 'Nube'}${hasCode ? ` · Código activo: ${S.code} (${remMin} min)` : ''}.`
+    : hasCode
+      ? `Código pendiente de ingresar en el móvil del niño: ${S.code} (vence en ${remMin} min).`
+      : 'Dispositivo aún no vinculado. Genera un código de 4 dígitos para el niño.';
+
+  $('#days-p').replaceChildren(...S.days.map((d, i) => h('p', {}, L[i], h('b', {}, d))));
+  const max = Math.max(S.limit, ...S.use, 1) * 1.1;
+  const names = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   $('#bars').setAttribute('aria-label', 'Uso diario frente al límite: ' + S.use.map((u, i) => `${names[i]} ${fm(u)}`).join(', ') + `. Límite: ${fm(S.limit)}.`);
   $('#bars').replaceChildren(...S.use.map((u, i) => h('div', { style: `height:${u / max * 100}%` }, h('span', {}, L[i]))), h('hr', { style: `bottom:${S.limit / max * 100}%`, title: 'Límite diario' }));
   const avg = S.use.reduce((a, b) => a + b, 0) / 7, diff = Math.round(avg - 63);
   $('#wk').replaceChildren(...[[fm(avg), 'Promedio diario'], [(diff >= 0 ? 'Subió ' : 'Bajó ') + fm(Math.abs(diff)), 'Frente a la semana anterior'], [S.use.filter(u => u >= S.limit).length + ' día(s)', 'Con el tiempo completo usado']].map(([a, b]) => h('p', { className: 'stat' }, h('b', {}, a), b)));
+
   $('#rules').replaceChildren(...Object.keys(S.rules).map(k => h('label', { className: 'chk' }, h('input', { type: 'checkbox', checked: !!S.rules[k], onchange: ev => tog(S.rules, k, ev.target, 3, 0, '#r-m') }), k)));
   $('#acts').replaceChildren(...Object.keys(S.acts).map(k => h('label', { className: 'chk' }, h('input', { type: 'checkbox', checked: !!S.acts[k], onchange: ev => tog(S.acts, k, ev.target, 99, 2, '#a-m') }), k)));
   $('#r-prev').textContent = `Hoy: ${fm(S.limit)} · Primero: ${sel(S.rules).join(', ').toLowerCase() || '—'}`;
-  $('#cu-list').replaceChildren(h('li', {}, 'Tú (titular)', h('small', {}, 'Edita el límite diario')), ...S.cg.map((c, i) => h('li', {}, h('span', {}, c.name, h('small', {}, 'Ve límite, tiempo restante y reglas; recibe solicitudes')), h('button', { className: 'btn sec', onclick: () => ask('¿Quitar a este cuidador?', 'Dejará de acceder a las reglas del hogar y de recibir solicitudes del niño.', 'Quitar cuidador', () => { S.cg.splice(i, 1); render(); }) }, 'Quitar'))));
+  $('#nt-end').checked = !!S.notify;
+  $('#nt-voice').checked = !!S.voice;
   const nts = S.notify ? S.nt : [];
   $('#nt-list').replaceChildren(...(nts.length ? nts.map(n => h('li', {}, h('span', {}, `${S.kid.nick} ${n.t}`, h('small', {}, n.s)), n.w)) : [h('li', {}, 'Sin avisos todavía.')]));
-  const sub5 = t => { let [a, b] = t.split(':').map(Number); a = (a * 60 + b - 5 + 1440) % 1440; return `${String(a / 60 | 0).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`; };
-  $('#n-a').textContent = sub5(S.night.from); $('#n-b').textContent = `${S.night.from} – ${S.night.to}`;
 }
-function tog(o, k, box, max, min, msg) { // HU-39 máx. 3 · HU-42 mín. 2
+
+function tog(o, k, box, max, min, msg) {
   const n = sel(o).length + (box.checked ? 1 : -1);
   if (box.checked && n > max) { box.checked = false; $(msg).textContent = `Máximo ${max} condiciones.`; return; }
   if (!box.checked && n < min) { box.checked = true; $(msg).textContent = `Deben quedar al menos ${min} activas.`; return; }
-  o[k] = box.checked ? 1 : 0; $(msg).textContent = ''; render();
+  o[k] = box.checked ? 1 : 0; $(msg).textContent = ''; render(); saveState();
 }
 
-/* ---------- HU-01 Registro · HU-02 Login · HU-31 Recuperación ---------- */
-$('#f-reg').onsubmit = e => { e.preventDefault(); const m = $('#r-mail').value.trim(), p = $('#r-pw').value, er = $('#r-err');
+/* ---------- HU-01 Registro · HU-02 Login ---------- */
+$('#f-reg').onsubmit = e => {
+  e.preventDefault();
+  const m = $('#r-mail').value.trim(), p = $('#r-pw').value, er = $('#r-err');
   if (!mailOk(m)) return er.textContent = 'Escribe un correo válido, por ejemplo nombre@gmail.com.';
   if (p.length < 8) return er.textContent = 'La contraseña debe tener al menos 8 caracteres.';
-  er.textContent = ''; S.acct = { mail: m, pw: p }; S.in = true; S.saved = false; S.fresh = true; go('consent'); };
-$('#f-log').onsubmit = e => { e.preventDefault(); const m = $('#l-mail').value.trim(), p = $('#l-pw').value, er = $('#l-err');
+  er.textContent = '';
+  S.acct = { mail: m, pw: p }; S.in = true; S.saved = false; S.fresh = true; S.consent = false;
+  S.drafts.rMail = '';
+  go('consent');
+};
+$('#f-log').onsubmit = e => {
+  e.preventDefault();
+  const m = $('#l-mail').value.trim(), p = $('#l-pw').value, er = $('#l-err');
   if (!mailOk(m) || !p) return er.textContent = 'Completa tu correo y tu contraseña.';
   if (m !== S.acct.mail || p !== S.acct.pw) return er.textContent = 'Correo o contraseña incorrectos. Revisa los datos e inténtalo de nuevo.';
-  er.textContent = ''; S.in = true; go(S.saved ? 'inicio' : 'consent'); };
-$('#f-for').onsubmit = e => { e.preventDefault(); const er = $('#o-err');
-  if (!mailOk($('#o-mail').value.trim())) return er.textContent = 'Escribe un correo válido.';
-  er.textContent = ''; S.tok = true; go('forgotok'); }; // misma respuesta exista o no la cuenta
-$('#f-res').onsubmit = e => { e.preventDefault(); const a = $('#n-pw').value, b = $('#n-pw2').value, er = $('#n-err');
-  if (a.length < 8) return er.textContent = 'La contraseña debe tener al menos 8 caracteres.';
-  if (a !== b) return er.textContent = 'Las contraseñas no coinciden.';
-  er.textContent = ''; S.acct.pw = a; S.tok = false; ask('Contraseña actualizada', 'Ya puedes iniciar sesión con tu nueva contraseña.', 'Ir a iniciar sesión', () => go('login'), true); };
+  er.textContent = ''; S.in = true; go(S.saved ? 'inicio' : 'consent');
+};
 
-/* ---------- HU-09 Consentimiento ---------- */
-$('#c-yes').onclick = () => { if (!$('#c-ok').checked) return $('#c-err').textContent = 'Marca la casilla para dar tu consentimiento.'; $('#c-err').textContent = ''; go('perfil'); };
+/* ---------- HU-09 Consentimiento y Privacidad ---------- */
+$('#c-yes').onclick = () => {
+  if (!$('#c-ok').checked) return $('#c-err').textContent = 'Marca la casilla para dar tu consentimiento.';
+  $('#c-err').textContent = ''; S.consent = true; go('perfil');
+};
 $('#c-no').onclick = () => ask('Sin consentimiento no podemos continuar', 'No se crea el perfil del niño ni se guardan sus datos.', 'Entendido', () => go('registro'), true);
+$('#pv-aviso').onclick = () => ask('Aviso de privacidad (HU-09)', 'Datos: apodo, edad (4 a 9 años), tiempos de uso y rachas. Finalidad: gestionar el cierre amigable del tiempo de pantalla. Acceso: únicamente tú como padre o tutor.', 'Volver a privacidad', null, true);
 
 /* ---------- HU-04 Perfil · HU-03 Código ---------- */
-$('#p-age').replaceChildren(...[4, 5, 6, 7, 8, 9].map(a => h('button', { type: 'button', className: 'chip', textContent: a, 'aria-pressed': 'false', onclick: ev => { S.age = a; $$('#p-age .chip').forEach(c => c.setAttribute('aria-pressed', String(c === ev.currentTarget))); } })));
-let timer; const gen = () => { S.code = String(1000 + Math.random() * 9000 | 0); S.exp = Date.now() + 15 * 60e3; $('#code').textContent = S.code.split('').join(' '); $('#code').setAttribute('aria-label', 'Código ' + S.code.split('').join(' ')); clearInterval(timer); tick(); timer = setInterval(tick, 1000); };
-const tick = () => { const s = Math.max(0, Math.round((S.exp - Date.now()) / 1000)); $('#code-t').textContent = s ? `Vence en ${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} (válido 15 minutos)` : 'El código venció. Genera uno nuevo.'; };
+$('#p-age').replaceChildren(...[4, 5, 6, 7, 8, 9].map(a => h('button', {
+  type: 'button', className: 'chip', textContent: a, 'aria-pressed': 'false',
+  onclick: ev => {
+    S.age = a;
+    $$('#p-age .chip').forEach(c => c.setAttribute('aria-pressed', String(c === ev.currentTarget)));
+    saveState();
+  }
+})));
+
+let timer;
+const tick = () => {
+  const s = Math.max(0, Math.round((S.exp - Date.now()) / 1000));
+  if ($('#code-t')) $('#code-t').textContent = s ? `Vence en ${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} (válido 15 minutos)` : 'El código venció. Genera uno nuevo.';
+};
+const gen = () => {
+  S.code = String(1000 + Math.random() * 9000 | 0);
+  S.exp = Date.now() + 15 * 60e3;
+  $('#code').textContent = S.code.split('').join(' ');
+  $('#code').setAttribute('aria-label', 'Código ' + S.code.split('').join(' '));
+  clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+  saveState();
+};
+
 /* ---------- Varios niños: guardar, elegir y añadir ---------- */
-const PER = ['limit', 'used', 'extra', 'pending', 'paused', 'done', 'streak', 'points', 'use', 'cl', 'days', 'code', 'exp', 'nt'];
-const stash = () => { const k = S.kids[S.cur]; if (k) PER.forEach(p => k[p] = S[p]); }; // guarda el estado del niño activo en su perfil
-const load = i => { S.cur = i; S.kid = S.kids[i]; PER.forEach(p => { if (p in S.kid) S[p] = S.kid[p]; }); }; // carga el estado del niño elegido
-const dup = (n, pool) => pool.some(k => k.nick.toLowerCase() === n.toLowerCase());
-function resetKidView() {
-  $('#rest').hidden = true; $('#k-t').textContent = 'Pantalla del niño';
-  $('#k-m').replaceChildren('Tiempo restante: ', h('b', { 'data-b': 'left', 'data-f': 'min' }));
-  $$('[data-cl]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.cl === S.cl[6])));
-  ['#cl-msg', '#req-m', '#renew-m', '#d-msg', '#a-msg', '#e-ok', '#e-err', '#d-err'].forEach(q => { const e = $(q); if (e) e.textContent = ''; });
-}
-function fillEdit() { $('#e-nick').value = S.kid.nick; $('#e-age').value = S.kid.age || 6; }
 let kSig = '';
-function renderKids() { // chips de niños + "Añadir niño"; solo se reconstruyen si cambian (así no se pierde el foco)
-  const sig = S.kids.map(k => k.nick).join('|') + '#' + S.cur; if (sig === kSig) return; kSig = sig;
-  $('#kids').replaceChildren(...S.kids.map((k, i) => h('button', { type: 'button', className: 'chip' + (i === S.cur ? ' on' : ''), 'aria-pressed': String(i === S.cur), onclick: () => pick(i) }, k.nick)),
-    h('button', { type: 'button', className: 'chip add', onclick: () => openProfile(true) }, '+ Añadir niño'));
+function renderKids() {
+  const sig = S.kids.map(k => k.nick).join('|') + '#' + S.cur;
+  if (sig === kSig) return; kSig = sig;
+  $('#kids').replaceChildren(
+    ...S.kids.map((k, i) => h('button', { type: 'button', className: 'chip' + (i === S.cur ? ' on' : ''), 'aria-pressed': String(i === S.cur), onclick: () => pick(i) }, k.nick)),
+    h('button', { type: 'button', className: 'chip add', onclick: () => openProfile(true) }, '+ Añadir niño')
+  );
 }
 function pick(i) {
-  if (i === S.cur) return; stash(); load(i); resetKidView(); fillEdit(); render();
-  $('#kids-m').textContent = `Mostrando el panel de ${S.kid.nick}.`; const on = $('#kids [aria-pressed=true]'); if (on) on.focus();
+  if (i === S.cur) return;
+  stopAudio();
+  stash(); load(i);
+  ['#req-m', '#renew-m', '#d-msg', '#a-msg'].forEach(q => { const e = $(q); if (e) e.textContent = ''; });
+  render(); saveState();
+  $('#kids-m').textContent = `Mostrando el panel de ${S.kid.nick}.`;
+  const on = $('#kids [aria-pressed=true]'); if (on) on.focus();
 }
-function openProfile(adding) { // adding = true: se conserva el niño actual y se crea uno nuevo
+function openProfile(adding) {
+  stopAudio();
   if (adding) { stash(); S.code = null; S.exp = 0; }
   S.adding = adding; S.age = null; clearInterval(timer);
-  $('#p-nick').value = ''; $$('#p-age .chip').forEach(c => c.setAttribute('aria-pressed', 'false')); $('#p-err').textContent = '';
-  $('#code').textContent = '– – – –'; $('#code').setAttribute('aria-label', 'Código de vinculación'); $('#code-t').textContent = 'Guarda el perfil para generar el código.';
-  $('#p-cancel').hidden = !adding; $('#p-t').textContent = adding ? 'Añade a otro hijo y vincula' : 'Registra a tu hijo y vincula';
+  $('#p-nick').value = ''; S.drafts.pNick = ''; S.drafts.pAge = null;
+  $$('#p-age .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  $('#p-err').textContent = '';
+  $('#code').textContent = '– – – –'; $('#code').setAttribute('aria-label', 'Código de vinculación');
+  $('#code-t').textContent = 'Guarda el perfil para generar el código.';
+  $('#p-cancel').hidden = !adding;
+  $('#p-t').textContent = adding ? 'Añade a otro hijo y vincula' : 'Registra a tu hijo y vincula';
   go('perfil'); $('#p-nick').focus();
 }
 $('#p-cancel').onclick = () => { S.adding = false; clearInterval(timer); load(S.cur); go('inicio'); };
-$('#f-per').onsubmit = e => { e.preventDefault(); const n = $('#p-nick').value.trim(), er = $('#p-err');
+$('#f-per').onsubmit = e => {
+  e.preventDefault();
+  const n = $('#p-nick').value.trim(), er = $('#p-err');
   if (!n || n.length > 20) return er.textContent = 'Escribe un apodo de 1 a 20 caracteres.';
   if (!S.age) return er.textContent = 'Elige la edad del niño (4 a 9 años).';
   const create = S.adding || S.fresh || !S.kids.length;
   if (dup(n, S.fresh ? [] : create ? S.kids : S.kids.filter(k => k !== S.kid))) return er.textContent = 'Ya tienes un niño con ese apodo. Elige otro para distinguirlos.';
   er.textContent = '';
-  if (create) { // HU-04: el niño nuevo se guarda y los anteriores se conservan
+  if (create) {
     if (S.fresh) { S.kids = []; S.cur = 0; } else if (S.kids.length) stash();
-    S.kid = { nick: n, age: S.age }; S.kids.push(S.kid); S.cur = S.kids.length - 1;
-    reset(); S.limit = S.draft = 60; S.fresh = false; S.adding = false; $('#p-cancel').hidden = true; resetKidView();
+    const nk = makeChild(n, S.age, false);
+    S.kid = nk; S.kids.push(nk); S.cur = S.kids.length - 1;
+    PER.forEach(p => S[p] = nk[p]);
+    S.draft = 60; S.fresh = false; S.adding = false; $('#p-cancel').hidden = true;
+    kSig = '';
   } else { S.kid.nick = n; S.kid.age = S.age; }
-  S.saved = true; gen(); };
+  S.saved = true; S.drafts.pNick = ''; S.drafts.pAge = null;
+  gen(); render();
+};
 $('#regen').onclick = () => S.saved && !S.adding ? gen() : $('#p-err').textContent = 'Primero guarda el perfil del niño.';
-$('#share').onclick = () => S.code ? ask('Código para vincular', `Introduce este código en la app del niño: ${S.code}. Es numérico, de 4 dígitos y válido durante 15 minutos.`, 'Volver al código', null, true) : $('#p-err').textContent = 'Primero guarda el perfil del niño.';
-$('#p-next').onclick = () => S.code ? go('limite') : $('#p-err').textContent = 'Guarda el perfil y vincula antes de continuar.';
+$('#share').onclick = () => S.code ? ask('Código para vincular', `Introduce este código en el Espacio del niño: ${S.code}. Es numérico, de 4 dígitos y válido durante 15 minutos.`, 'Volver al código', null, true) : $('#p-err').textContent = 'Primero guarda el perfil del niño.';
+$('#p-next').onclick = () => S.code ? go('limite') : $('#p-err').textContent = 'Guarda el perfil y genera el código antes de continuar.';
 
 /* ---------- HU-06 Límite inicial ---------- */
-$('#l-m').onclick = () => { S.draft = Math.max(30, S.draft - 15); render(); }; $('#l-p').onclick = () => { S.draft = Math.min(180, S.draft + 15); render(); };
+$('#l-m').onclick = () => { S.draft = Math.max(30, S.draft - 15); render(); saveState(); };
+$('#l-p').onclick = () => { S.draft = Math.min(180, S.draft + 15); render(); saveState(); };
 $('#l-go').onclick = () => { S.limit = S.draft; go('inicio'); };
 
-/* ---------- HU-10 Informe · HU-40 Cierre · HU-26 Pausa · HU-29 Solicitud ---------- */
-$$('[data-cl]').forEach(b => b.onclick = () => { S.cl[6] = b.dataset.cl; $$('[data-cl]').forEach(x => x.setAttribute('aria-checked', String(x === b))); $('#cl-msg').textContent = 'Cierre registrado. Aparece en el informe diario y el historial semanal.'; render(); });
-$('#cl-skip').onclick = () => { $$('[data-cl]').forEach(x => x.setAttribute('aria-checked', 'false')); $('#cl-msg').textContent = 'Omitido. Puedes registrarlo más tarde.'; };
-$('#pause').onclick = () => ask('¿Pausar ahora?', 'La mascota acompañará al niño en un cierre amable de hasta 30 segundos. El tiempo restante se conserva.', 'Confirmar pausa', () => { S.paused = true; render(); });
-$('#resume').onclick = () => { S.paused = false; render(); };
-$('#req-y').onclick = () => { S.extra += S.pending.min; $('#req-m').textContent = `Tiempo extra aprobado: se suman ${S.pending.min} min al día de hoy. No se acumula para mañana.`; S.pending = null; render(); };
-$('#req-n').onclick = () => { S.pending = null; $('#req-m').textContent = 'Solicitud respondida: no se añade tiempo extra y el cierre continúa con normalidad.'; render(); };
+/* ---------- HU-10 / HU-26 / HU-29 / HU-03 Dashboard ---------- */
+$('#pause').onclick = () => ask('¿Pausar ahora?', 'La mascota acompañará al niño en un cierre amable. El tiempo restante se conserva.', 'Confirmar pausa', () => {
+  S.paused = true; S.kidPhase = 'dimmed'; render(); saveState();
+});
+$('#resume').onclick = () => { S.paused = false; S.kidPhase = 'active'; render(); saveState(); };
+$('#req-y').onclick = () => {
+  if (!S.pending) return;
+  const add = S.pending.min;
+  S.extra += add; S.pending = null; S.extraResponse = 'approved';
+  if (S.kidPhase === 'warn5') S.kidPhase = 'warn5';
+  $('#req-m').textContent = `Tiempo extra aprobado: se suman ${add} min al día de hoy. No se acumula para mañana.`;
+  render(); saveState();
+};
+$('#req-n').onclick = () => {
+  if (!S.pending) return;
+  S.pending = null; S.extraResponse = 'rejected';
+  $('#req-m').textContent = 'Solicitud respondida: no se añade tiempo extra y el cierre continúa con normalidad.';
+  render(); saveState();
+};
+$('#gen-home-code').onclick = () => {
+  gen();
+  ask('Código de vinculación generado (HU-03)', `Comparte este código de 4 dígitos con ${S.kid.nick}: ${S.code}. Es válido durante 15 minutos.`, 'Entendido', () => render(), true);
+};
 
 /* ---------- HU-08 Límite · HU-32 Renovación ---------- */
 $$('[data-adj] .chip').forEach(c => c.onclick = () => { const i = c.parentNode.dataset.adj === '1' ? '#a-up' : '#a-dn'; if (c.dataset.v) $(i).value = c.dataset.v; else $(i).focus(); });
-$('#a-yes').onclick = () => { const n = parseInt($('#a-up').value), m = $('#a-msg'); m.hidden = false;
+$('#a-yes').onclick = () => {
+  const n = parseInt($('#a-up').value, 10), m = $('#a-msg'); m.hidden = false;
   if (!(n > 0) || S.limit + n > 480) return m.textContent = 'Escribe minutos entre 1 y ' + (480 - S.limit) + '.';
-  S.limit += n; render(); m.textContent = `Listo: el tiempo restante pasa a ${fm(left())}.`; };
-$('#d-yes').onclick = () => { const n = parseInt($('#a-dn').value), m = $('#d-msg');
+  S.limit += n;
+  if (left() > 5 && S.kidPhase !== 'rest' && S.kidPhase !== 'celebrate' && S.kidPhase !== 'activities' && S.kidPhase !== 'activity_chosen') S.kidPhase = 'active';
+  render(); saveState(); m.textContent = `Listo: el tiempo restante pasa a ${fm(left())}.`;
+};
+$('#d-yes').onclick = () => {
+  const n = parseInt($('#a-dn').value, 10), m = $('#d-msg');
   if (!(n > 0) || S.limit - n < 15) return m.textContent = 'El límite no puede quedar por debajo de 15 min.';
-  S.limit -= n; render(); m.textContent = S.used > total() ? 'Límite reducido: el tiempo restante será 0 y el niño pasa al cierre amable.' : `Límite reducido a ${fm(S.limit)}. Tiempo restante: ${fm(left())}.`; };
-$('#renew').onclick = () => { S.used = 0; S.extra = 0; S.done = false; render(); $('#renew-m').textContent = `Nuevo día: el tiempo vuelve a ${fm(S.limit)}.`; };
+  S.limit -= n;
+  if (left() === 0) S.kidPhase = 'dimmed';
+  else if (left() <= 5 && S.kidPhase === 'active') S.kidPhase = 'warn5';
+  render(); saveState();
+  m.textContent = S.used > total() ? 'Límite reducido: el tiempo restante será 0 y el niño pasa al cierre amable.' : `Límite reducido a ${fm(S.limit)}. Tiempo restante: ${fm(left())}.`;
+};
+$('#renew').onclick = () => {
+  S.used = 0; S.extra = 0; S.pending = null; S.extraUsedToday = false; S.extraResponse = null;
+  S.done = false; S.paused = false; S.kidPhase = 'active'; S.chosenActivity = null;
+  render(); saveState(); $('#renew-m').textContent = `Nuevo día: el tiempo vuelve a ${fm(S.limit)}.`;
+};
 
-/* ---------- HU-28 / 17 / 18 / 19 / 40 Informes ---------- */
-$$('[data-tab]').forEach(t => t.onclick = () => { $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === t))); $$('.tp').forEach(p => p.hidden = p.id !== 't-' + t.dataset.tab); });
-
-/* ---------- HU-35 Descanso nocturno ---------- */
-$('#n-on').onchange = e => { $('#n-from').disabled = $('#n-to').disabled = !e.target.checked; };
-$('#n-save').onclick = () => { const a = $('#n-from').value, b = $('#n-to').value, er = $('#n-e');
-  if (!a || !b || a === b) return er.textContent = 'Elige una hora de inicio y otra de fin distintas.';
-  er.textContent = ''; S.night = { on: $('#n-on').checked, from: a, to: b }; render(); $('#n-m').textContent = S.night.on ? `Horario guardado: de ${a} a ${b}.` : 'Horario desactivado.'; };
+/* ---------- HU-10 / HU-28 Informes ---------- */
+$$('[data-tab]').forEach(t => t.onclick = () => {
+  $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+  $$('.tp').forEach(p => p.hidden = p.id !== 't-' + t.dataset.tab);
+});
 
 /* ---------- HU-39 Reglas · HU-42 Actividades ---------- */
-const addTo = (o, inp, msg, max) => { const v = $(inp).value.trim(), m = $(msg);
+const addTo = (o, inp, msg, max, draftKey) => {
+  const v = $(inp).value.trim(), m = $(msg);
   if (!v || v.length > 30) return m.textContent = 'Escribe un texto de 1 a 30 caracteres.';
   if (Object.keys(o).some(k => k.toLowerCase() === v.toLowerCase())) return m.textContent = 'Ya existe en la lista.';
-  o[v] = max && sel(o).length >= max ? 0 : 1; $(inp).value = ''; m.textContent = `Agregado: ${v}.`; render(); };
-$('#r-add').onclick = () => addTo(S.rules, '#r-new', '#r-m', 3); $('#a-add').onclick = () => addTo(S.acts, '#a-new', '#a-m', 0);
-$('#rl-save').onclick = () => { $('#rl-m').textContent = `Reglas guardadas. ${S.kid.nick} las verá en su panel con íconos.`; };
-
-/* ---------- HU-24 Cuidadores ---------- */
-$('#cu-go').onclick = () => { const n = $('#cu-n').value.trim(); if (!n) return $('#cu-e').textContent = 'Escribe el nombre del cuidador.';
-  $('#cu-e').textContent = ''; const t = Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
-  S.cg.push({ name: n }); $('#cu-link').textContent = `movikids.app/invitar/${t}`; $('#cu-box').hidden = false; $('#cu-n').value = ''; render(); };
-$('#cu-copy').onclick = () => navigator.clipboard?.writeText($('#cu-link').textContent).then(() => $('#cu-m').textContent = 'Enlace copiado.', () => $('#cu-m').textContent = 'Copia el enlace manualmente.');
+  o[v] = max && sel(o).length >= max ? 0 : 1;
+  $(inp).value = ''; S.drafts[draftKey] = '';
+  m.textContent = `Agregado: ${v}.`; render(); saveState();
+};
+$('#r-add').onclick = () => addTo(S.rules, '#r-new', '#r-m', 3, 'rNew');
+$('#a-add').onclick = () => addTo(S.acts, '#a-new', '#a-m', 0, 'aNew');
+$('#rl-save').onclick = () => { saveState(); $('#rl-m').textContent = `Reglas guardadas. ${S.kid.nick} las verá en su panel.`; };
 
 /* ---------- HU-27 / HU-38 Notificaciones ---------- */
-$('#nt-end').onchange = e => { S.notify = e.target.checked; render(); };
-$('#nt-voice').onchange = e => { S.voice = e.target.checked; if (S.voice) say('Hola, soy tu mascota. Te avisaré con calma.'); };
+$('#nt-end').onchange = e => { S.notify = e.target.checked; render(); saveState(); };
+$('#nt-voice').onchange = e => {
+  S.voice = e.target.checked;
+  saveState();
+  if (S.voice) say('Hola, soy tu mascota. Te avisaré con calma.');
+  else stopAudio();
+};
 
-/* ---------- HU-47 / HU-09 Privacidad ---------- */
-$('#pv-rights').onclick = () => ask('Tus derechos sobre los datos', 'Puedes solicitar acceso, rectificación, cancelación y oposición al tratamiento de los datos del niño. Escribe a privacidad@movikids.app.', 'Volver a privacidad', null, true);
-$('#pv-aviso').onclick = () => ask('Aviso de privacidad', 'Datos: apodo, edad, tiempos de uso y rachas. Finalidad: gestionar el cierre del tiempo de pantalla. Acceso: tú y, si lo autorizas, el psicólogo. Derechos: acceso, rectificación, cancelación y oposición.', 'Volver a privacidad', null, true);
+/* ---------- Cerrar sesión / Abrir niño / Demo reset ---------- */
+const logout = () => ask('¿Confirmas cerrar sesión?', 'El panel queda protegido. Las reglas y el tiempo del niño se conservan.', 'Sí, cerrar sesión', () => { S.in = false; go('login'); });
+$('#logout').onclick = logout;
+$('#open-child').onclick = $('#open-child-card').onclick = () => { S.childKidIndex = S.cur; enterChildMode(false); };
+$('#home-child').onclick = () => enterChildMode(true);
+$('#back-parent').onclick = $('#child-exit-auth').onclick = enterParentMode;
+$('#demo-reset').onclick = () => ask('¿Restablecer datos demo?', 'Se borrarán los cambios guardados localmente y se restaurará la cuenta de ejemplo.', 'Restablecer', () => {
+  stopAudio();
+  localStorage.removeItem(STORAGE_KEY);
+  S = defaultState(); kSig = '';
+  saveState(); go('home');
+});
 
-/* ---------- HU-25 Editar · HU-44 · HU-33 Eliminar · HU-48 Cerrar sesión ---------- */
-$('#e-age').replaceChildren(...[4, 5, 6, 7, 8, 9].map(a => h('option', { value: a, textContent: a + ' años' })));
-document.querySelector('[data-go=config]').addEventListener('click', fillEdit);
-$('#f-ed').onsubmit = e => { e.preventDefault(); const n = $('#e-nick').value.trim(), a = +$('#e-age').value;
-  if (!n || n.length > 20) return $('#e-err').textContent = 'El apodo debe tener de 1 a 20 caracteres.';
-  if (a < 4 || a > 9) return $('#e-err').textContent = 'Error: la edad debe estar entre 4 y 9 años.';
-  if (dup(n, S.kids.filter(k => k !== S.kid))) return $('#e-err').textContent = 'Ya tienes un niño con ese apodo. Elige otro.';
-  $('#e-err').textContent = ''; S.kid.nick = n; S.kid.age = a; render(); $('#e-ok').textContent = 'Cambios guardados. La mascota ajustó sus mensajes a la nueva edad.'; };
-$('#d-go').onclick = () => { if ($('#d-pw').value !== S.acct.pw) return $('#d-err').textContent = 'Contraseña incorrecta: la acción se canceló.';
-  $('#d-err').textContent = ''; $('#d-pw').value = ''; const gone = S.kid.nick; S.kids.splice(S.cur, 1);
-  if (S.kids.length) { // quedan otros niños: se conservan y se muestra el primero
-    load(0); resetKidView(); fillEdit(); render();
-    return ask('Perfil de ' + gone + ' eliminado', 'Se eliminaron su historial, sus rachas, sus puntos y el vínculo del dispositivo. Los demás perfiles se conservan. Enviamos una confirmación a tu correo.', 'Volver al panel', () => go('inicio'), true); }
-  reset(); S.saved = false; S.code = null; S.kid = { nick: 'Niño', age: null }; S.age = null; S.fresh = false; S.cur = 0; resetKidView();
-  ask('Perfil del niño eliminado', 'Se eliminaron el historial, las rachas, los puntos y el vínculo del dispositivo. Enviamos una confirmación a tu correo.', 'Añadir otro niño', () => openProfile(false), true); };
-const logout = () => ask('¿Confirmas cerrar sesión?', 'El panel queda protegido. Las reglas y el temporizador del niño siguen activos aunque cierres tu sesión.', 'Sí, cerrar sesión', () => { S.in = false; go('login'); });
-$('#out').onclick = $('#logout').onclick = logout;
+/* ==================== INTERFAZ DEL NIÑO (HU 05, 07, 11, 12, 13, 14, 15, 17, 18, 19, 21, 36, 37, 38, 39, 44) ==================== */
+function renderPinHint() {
+  const withCode = S.kids.filter(k => k.code && k.exp > Date.now());
+  $('#pin-hint').textContent = withCode.length
+    ? `Código activo generado para ${withCode.map(k => `${k.nick}: ${k.code}`).join(' · ')}.`
+    : 'Si aún no tienes código, pídele a tu papá o mamá que genere uno en su panel.';
+}
+const pins = [1, 2, 3, 4].map(n => $('#pin-' + n));
+pins.forEach((inp, idx) => {
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+    saveState();
+    if (inp.value && idx < 3) pins[idx + 1].focus();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !inp.value && idx > 0) pins[idx - 1].focus();
+  });
+  inp.addEventListener('paste', e => {
+    const txt = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+    if (txt.length === 4) {
+      e.preventDefault();
+      pins.forEach((p, j) => p.value = txt[j]);
+      saveState();
+    }
+  });
+});
 
-/* ---------- HU-12 / 15 / 17 / 18 / 19 / 38 / 44 · Vista del niño ---------- */
-const kid = (t, m) => { $('#k-t').textContent = t; $('#k-m').textContent = m; say(m); };
-$('#k-5').onclick = () => { S.used = Math.max(S.used, total() - 5); render(); kid('¡Aviso amable!', msgs.warn(S.kid.nick)[byAge(S.kid.age || 6)]); };
-$('#k-more').onclick = () => { if (S.pending) return kid('Ya lo pedimos', 'Ya avisamos a tu papá o mamá. Espera su respuesta.'); S.pending = { min: 10 }; render(); kid('¡Pedido enviado!', 'Le preguntamos a tu papá o mamá si hay un ratito más.'); };
-$('#k-end').onclick = () => { S.used = total(); if (S.notify) S.nt.unshift({ t: 'terminó su tiempo de hoy', s: S.extra ? `Con ${S.extra} min extra aprobados` : 'Dentro del límite', w: 'Ahora' });
-  const a = sel(S.acts).slice(0, 3); kid('Pantalla de descanso', msgs.rest(S.kid.nick)[byAge(S.kid.age || 6)]);
-  $('#rest').hidden = false; $('#rest-t').textContent = 'Actividades sin pantalla:'; $('#rest-a').replaceChildren(...a.map(x => h('li', {}, x))); render(); $('#k-ok').focus(); };
-$('#k-ok').onclick = () => { if (!S.done) { S.done = true; S.streak++; S.points += 10; S.days[6] = '✓'; } render(); kid('¡Muy bien!', `¡Cerraste con calma, ${S.kid.nick}! +10 puntos. Tu racha es de ${S.streak} días.`); };
-$('#k-no').onclick = () => { S.streak = 0; S.days[6] = '✗'; render(); kid('No pasa nada', `No pasa nada, ${S.kid.nick}. Mañana lo intentamos juntos. No perdiste tus puntos.`); };
+$('#f-pin').onsubmit = e => {
+  e.preventDefault();
+  const code = pins.map(p => p.value).join('');
+  if (code.length < 4) {
+    $('#pin-err').textContent = '! Escribe los 4 dígitos del código.';
+    $('#pin-err').hidden = false; $('#pin-retry').hidden = false;
+    return;
+  }
+  stash();
+  const idx = S.kids.findIndex(k => k.code === code && k.exp > Date.now());
+  if (idx === -1) {
+    $('#pin-err').textContent = '! Código incorrecto o vencido. Pide uno nuevo.';
+    $('#pin-err').hidden = false; $('#pin-retry').hidden = false;
+    return;
+  }
+  $('#pin-err').hidden = true; $('#pin-retry').hidden = true;
+  pins.forEach(p => p.value = ''); S.drafts.pin = ['', '', '', ''];
+  S.childKidIndex = idx; S.cur = idx; load(idx);
+  S.linked = true; S.kid.linked = true;
+  saveState();
+  goChild(S.petNamed ? 'mascot' : 'pet');
+};
+$('#pin-retry').onclick = () => {
+  pins.forEach(p => p.value = ''); S.drafts.pin = ['', '', '', ''];
+  $('#pin-err').hidden = true; $('#pin-retry').hidden = true;
+  saveState(); pins[0].focus();
+};
 
-go('home');
+$('#f-pet').onsubmit = e => {
+  e.preventDefault();
+  const raw = $('#pet-name').value.trim();
+  const name = raw || 'Nube';
+  if (name.length > 12) return $('#pet-err').textContent = 'Máximo 12 letras para el nombre.';
+  $('#pet-err').textContent = '';
+  S.petName = name; S.petNamed = true; S.kid.petName = name; S.kid.petNamed = true;
+  S.kidPhase = 'active'; S.drafts.petName = '';
+  saveState(); goChild('mascot');
+};
+
+function setChildPhase(phase) {
+  stopAudio();
+  S.kidPhase = phase;
+  renderChild();
+  saveState();
+}
+
+function addDayNotification(sub) {
+  if (S.notify) S.nt.unshift({ t: 'terminó su tiempo de hoy', s: sub, w: 'Ahora' });
+}
+
+function finishFarewellSuccess() {
+  stopAudio();
+  if (!S.done) {
+    S.done = true;
+    S.used = total();
+    S.streak += 1;
+    const bonus = S.streak >= 3 ? 5 : 0;
+    S.points += 10 + bonus;
+    S.lastEarned = 10 + bonus;
+    S.lastBonus = bonus;
+    S.days[6] = '✓';
+    if (Array.isArray(S.calendar) && S.todayDay >= 1 && S.todayDay <= 31) S.calendar[S.todayDay - 1] = '✓';
+    S.use[6] = S.used;
+    addDayNotification(S.extra ? `Con ${S.extra} min extra aprobados` : 'Dentro del límite');
+  }
+  S.kidPhase = 'celebrate';
+  renderChild(); saveState();
+}
+
+function finishFarewellMissed() {
+  stopAudio();
+  S.streak = 0;
+  S.days[6] = '✗';
+  if (Array.isArray(S.calendar) && S.todayDay >= 1 && S.todayDay <= 31) S.calendar[S.todayDay - 1] = '×';
+  S.kidPhase = 'encouragement';
+  renderChild(); saveState();
+}
+
+function renderChild() {
+  if (S.cur !== S.childKidIndex) load(S.childKidIndex);
+  stash();
+  const k = S;
+  const pet = k.petName || 'Nube';
+  const ageGrp = byAge(k.kid.age || 6);
+  const rem = left(k);
+  const tot = total(k) || 1;
+  const pct = Math.max(0, Math.min(100, Math.round(rem / tot * 100)));
+  const activeRules = sel(S.rules);
+  const activeActs = sel(S.acts).slice(0, 3);
+
+  $('#c-who').textContent = `${k.kid.nick}  |  ${pet}`;
+
+  const dimmed = k.kidPhase === 'dimmed' || k.kidPhase === 'farewell';
+  $('#child-main').classList.toggle('dimmed', dimmed);
+
+  if (S.childView === 'streak') {
+    $('#cv-mascot').hidden = true;
+    $('#cv-streak').hidden = false;
+    $('#c-ttl').textContent = 'Mi racha';
+    renderChildStreak(k, pet);
+    return;
+  }
+
+  $('#cv-mascot').hidden = false;
+  $('#cv-streak').hidden = true;
+
+  const titles = {
+    active: 'Mi mascota', warn5: 'Mi mascota', dimmed: 'Hora de descansar',
+    farewell: 'Hora de dormir', celebrate: '¡Muy bien!', activities: 'Descanso',
+    activity_chosen: 'Descanso', rest: 'Descanso', encouragement: 'Mi mascota'
+  };
+  $('#c-ttl').textContent = titles[k.kidPhase] || 'Mi mascota';
+
+  const makeStatsCol = (includeExtraNote = false) => h('div', {},
+    h('div', { className: 'kid-panel' },
+      h('div', { className: 'kid-kpi' },
+        h('div', {}, h('b', {}, k.streak), h('span', {}, 'días'), h('div', { className: 'hint' }, 'Racha actual')),
+        h('div', {}, h('b', {}, k.points), h('div', { className: 'hint' }, 'Puntos'))
+      )
+    ),
+    k.extraResponse === 'rejected'
+      ? h('div', { className: 'kid-panel' }, h('h3', {}, 'Solicitud sin tiempo añadido'), h('p', {}, 'Seguimos con el cierre amable.'))
+      : h('div', { className: 'kid-panel' },
+          h('h3', {}, 'Tiempo restante'),
+          h('p', { className: 'kid-time' }, rem, h('small', {}, 'min')),
+          h('div', { className: 'kid-bar', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Tiempo restante' }, h('i', { style: `width:${pct}%` }))
+        ),
+    h('div', { className: 'kid-panel' },
+      h('h3', {}, 'Reglas de hoy (HU-39)'),
+      h('ul', { className: 'kid-rules' },
+        h('li', {}, `Límite diario: ${fm(k.limit)}`),
+        ...(activeRules.length ? activeRules.map(r => h('li', {}, `✓ ${r}`)) : [h('li', {}, 'Sin condiciones previas')])
+      )
+    ),
+    includeExtraNote
+      ? h('p', { className: 'hint' }, 'Una solicitud de tiempo extra al día. El tiempo no se detiene al pedirla.')
+      : h('button', { className: 'btn sec block', type: 'button', onclick: () => goChild('streak') }, 'Ver mi racha')
+  );
+
+  // Fase 3: Despedida con la mascota (HU-14 / HU-36 / HU-38 / HU-44)
+  if (k.kidPhase === 'farewell') {
+    const isYoung = (k.kid.age || 6) <= 6;
+    const title = isYoung ? '¡A descansar!' : 'Tus ojos necesitan descansar.';
+    const audioMsg = isYoung
+      ? `¡A descansar, ${k.kid.nick}! Llevemos a ${pet} a dormir.`
+      : `${k.kid.nick}, tus ojos necesitan descansar. Despidámonos de ${pet} para seguir mañana.`;
+    const listenBtn = h('button', { className: 'btn sec', type: 'button', 'aria-pressed': 'false', onclick: ev => say(audioMsg, ev.currentTarget) }, '♪ Escuchar');
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, title),
+      h('img', { className: 'mascot', src: '../assets/images/mascota-aviso.svg', alt: `${pet} con sueño`, width: 220, height: 257 }),
+      listenBtn,
+      h('p', { className: 'hint', id: 'c-audio-note', role: 'status' })
+    );
+    const rightCard = isYoung
+      ? h('section', { className: 'kid-panel white' },
+          h('h3', {}, `Llevemos a ${pet} a dormir`),
+          h('p', {}, 'Un clic y a descansar.'),
+          h('button', { className: 'btn block', type: 'button', onclick: finishFarewellSuccess }, 'Llevar a dormir'),
+          h('p', { className: 'hint' }, '4–6 años · Frases cortas y audio opcional.'),
+          h('button', { className: 'btn sec block', type: 'button', onclick: finishFarewellMissed }, 'Hoy me costó terminar')
+        )
+      : h('section', { className: 'kid-panel white' },
+          h('h3', {}, '¿Cómo quieres despedirte de tu mascota?'),
+          h('p', {}, 'Mañana seguiremos juntos.'),
+          h('div', { className: 'kid-opts' },
+            ...['Arrullar', 'Cantar', 'Buenas noches'].map(opt => h('button', {
+              className: 'btn sec' + (k.farewellOption === opt ? ' picked' : ''),
+              type: 'button',
+              onclick: () => { k.farewellOption = opt; renderChild(); saveState(); }
+            }, opt))
+          ),
+          h('p', { className: 'hint' }, `Elección: ${k.farewellOption || 'Buenas noches'}`),
+          h('button', { className: 'btn block', type: 'button', onclick: finishFarewellSuccess }, 'Llevar a dormir'),
+          h('button', { className: 'btn sec block', type: 'button', onclick: finishFarewellMissed }, 'Hoy me costó terminar')
+        );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, rightCard));
+    return;
+  }
+
+  // Fase 2: Atenuación progresiva de la pantalla (HU-13 / HU-39)
+  if (k.kidPhase === 'dimmed') {
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, k.paused ? 'Pausa amable activada' : 'Llegaste al límite de tiempo'),
+      h('img', { className: 'mascot', src: '../assets/images/mascota-aviso.svg', alt: `${pet} somnoliento`, width: 220, height: 257 }),
+      h('p', { className: 'kid-sub' }, `Tiempo restante: ${rem} min`),
+      h('button', { className: 'btn', type: 'button', onclick: () => setChildPhase('farewell') }, `Despedirme de ${pet}`)
+    );
+    const rightCard = h('section', { className: 'kid-panel white' },
+      h('h3', {}, 'Es momento de descansar'),
+      h('p', {}, k.paused ? 'Tu familia pausó el tiempo un momento. Tu mascota te acompaña con calma.' : 'Tu mascota te acompaña. Podemos despedirnos con calma.'),
+      h('h3', {}, 'Reglas de hoy'),
+      h('ul', { className: 'kid-rules' },
+        h('li', {}, `${fm(k.limit)} de pantalla`),
+        ...activeRules.map(r => h('li', {}, `✓ ${r}`))
+      )
+    );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, rightCard));
+    return;
+  }
+
+  // Celebración día cumplido (HU-17 / HU-18)
+  if (k.kidPhase === 'celebrate') {
+    const pts = k.lastEarned || 10;
+    const bonus = k.lastBonus || 0;
+    const cel = h('section', { className: 'kid-celebrate' },
+      h('img', { className: 'mascot', src: '../assets/images/mascota-activa.svg', alt: `${pet} celebrando`, width: 220, height: 257 }),
+      h('div', {},
+        h('h2', {}, '¡Muy bien!'),
+        h('p', { className: 'big', style: 'text-align:left;margin:12px 0' }, `+${pts} puntos`),
+        bonus ? h('p', {}, `Incluye +${bonus} puntos de bonus · Desde el tercer día consecutivo`) : null,
+        h('p', {}, '✓ Día cumplido en tu calendario'),
+        h('button', { className: 'btn', type: 'button', onclick: () => setChildPhase('activities') }, 'Continuar')
+      )
+    );
+    $('#cv-mascot').replaceChildren(cel);
+    return;
+  }
+
+  // Elegir actividad sin pantalla (HU-15 / HU-37)
+  if (k.kidPhase === 'activities') {
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, '¿Qué quieres hacer ahora?'),
+      h('div', { className: 'zzz-wrap' },
+        h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} descansando`, width: 220, height: 257 }),
+        h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
+      ),
+      h('p', { className: 'kid-sub' }, 'Elige una actividad sin pantalla con tu mascota.')
+    );
+    const rightCard = h('section', { className: 'kid-panel white' },
+      h('h3', {}, 'Fuera de la pantalla'),
+      h('p', {}, 'Elige lo que te apetezca.'),
+      h('div', { className: 'kid-opts' },
+        ...activeActs.map(act => h('button', {
+          className: 'btn sec', type: 'button',
+          onclick: () => { k.chosenActivity = act; setChildPhase('activity_chosen'); }
+        }, act)),
+        h('button', { className: 'btn mint', type: 'button', onclick: () => setChildPhase('rest') }, 'Descansar sin elegir')
+      )
+    );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, rightCard));
+    return;
+  }
+
+  // Actividad sin pantalla elegida (HU-37)
+  if (k.kidPhase === 'activity_chosen') {
+    const act = k.chosenActivity || activeActs[0] || 'Dibujar';
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, act === 'Dibujar' ? '¡Dibuja a tu mascota!' : `¡Hora de ${act.toLowerCase()}!`),
+      h('img', { className: 'mascot', src: '../assets/images/mascota-activa.svg', alt: `${pet} feliz`, width: 220, height: 257 }),
+      h('p', { className: 'kid-sub' }, 'Esta actividad no usa la pantalla.')
+    );
+    const rightCard = h('section', { className: 'kid-panel white' },
+      h('h3', {}, act),
+      h('p', {}, 'Tu mascota celebra tu elección. No tienes que completar nada aquí.'),
+      h('div', { className: 'kid-opts' },
+        h('button', { className: 'btn sec', type: 'button', onclick: () => setChildPhase('activities') }, 'Elegir otra actividad'),
+        h('button', { className: 'btn', type: 'button', onclick: () => setChildPhase('rest') }, `Dejar a ${pet} descansar`)
+      )
+    );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, rightCard));
+    return;
+  }
+
+  // Pantalla de descanso final (HU-15)
+  if (k.kidPhase === 'rest') {
+    const restCard = h('section', { className: 'kid-rest' },
+      h('h2', {}, 'Hora de descansar'),
+      h('div', { className: 'zzz-wrap' },
+        h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} durmiendo`, width: 220, height: 257 }),
+        h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
+      ),
+      h('p', { className: 'kid-sub' }, `${pet} está durmiendo. Tú también puedes descansar de la pantalla.`),
+      h('p', { className: 'hint' }, 'Tu tiempo vuelve a estar disponible según las reglas de tu familia (o al renovar el día).')
+    );
+    $('#cv-mascot').replaceChildren(restCard);
+    return;
+  }
+
+  // Mensaje de ánimo al no lograr la racha (HU-19)
+  if (k.kidPhase === 'encouragement') {
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, 'Mañana lo intentamos juntos'),
+      h('img', { className: 'mascot', src: '../assets/images/mascota-activa.svg', alt: `${pet} animando`, width: 220, height: 257 }),
+      h('p', { className: 'kid-sub' }, 'Tus días cumplidos siguen aquí. Tus puntos también.'),
+      h('button', { className: 'btn sec', type: 'button', onclick: () => goChild('streak') }, 'Ver mis días cumplidos')
+    );
+    const rightCard = h('section', { className: 'kid-panel white' },
+      h('h3', {}, `${k.streak} días`),
+      h('p', { className: 'hint' }, 'Racha actual'),
+      h('h3', {}, String(k.points)),
+      h('p', { className: 'hint' }, 'Puntos conservados'),
+      h('p', {}, 'No se quitan puntos.'),
+      h('button', { className: 'btn sec block', type: 'button', onclick: () => setChildPhase('rest') }, 'Ir a descansar')
+    );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, rightCard));
+    return;
+  }
+
+  // Fase 1: Aviso de 5 minutos + Solicitud «un ratito más» (HU-12, HU-36, HU-38, HU-21, HU-44)
+  if (k.kidPhase === 'warn5') {
+    let title = msgs.warnTitle()[ageGrp];
+    let body = msgs.warnBody(k.kid.nick)[ageGrp];
+    let imgSrc = '../assets/images/mascota-aviso.svg';
+    let mainAction;
+
+    if (k.pending) {
+      title = 'Esperando la respuesta de mamá o papá';
+      mainAction = h('button', { className: 'btn mint', type: 'button', disabled: true }, 'Solicitud enviada · esperando…');
+    } else if (k.extraResponse === 'approved') {
+      title = '¡Tienes 10 minutos más!';
+      body = 'Mamá o papá aprobó tu solicitud. Después descansamos juntos.';
+      imgSrc = '../assets/images/mascota-activa.svg';
+      mainAction = h('button', { className: 'btn', type: 'button', onclick: () => { k.extraResponse = null; setChildPhase('active'); } }, 'Continuar');
+    } else if (k.extraResponse === 'rejected') {
+      title = 'Hoy seguimos con el cierre';
+      body = 'No se añadió tiempo. Tu mascota te acompaña a descansar.';
+      mainAction = h('button', { className: 'btn sec', type: 'button', onclick: () => { k.extraResponse = null; k.used = total(k); setChildPhase('dimmed'); } }, 'Continuar con el cierre');
+    } else if (k.extraUsedToday) {
+      mainAction = h('button', { className: 'btn mint', type: 'button', disabled: true }, 'Hoy ya pediste un ratito más');
+    } else {
+      mainAction = h('button', {
+        className: 'btn sec', type: 'button',
+        onclick: () => { k.pending = { min: 10 }; k.extraUsedToday = true; renderChild(); saveState(); }
+      }, 'Pedir un ratito más');
+    }
+
+    const leftCard = h('section', { className: 'kid-hero' },
+      h('h2', {}, title),
+      h('button', { className: 'btn sec', type: 'button', 'aria-pressed': 'false', onclick: ev => say(body, ev.currentTarget) }, '♪ Escuchar'),
+      h('img', { className: 'mascot', src: imgSrc, alt: `${pet} dando aviso`, width: 220, height: 257 }),
+      h('p', { className: 'kid-sub' }, body),
+      h('p', { className: 'hint', id: 'c-audio-note', role: 'status' }),
+      h('div', { className: 'row' },
+        mainAction,
+        !k.pending && k.extraResponse !== 'approved' ? h('button', { className: 'btn', type: 'button', onclick: () => { k.used = total(k); setChildPhase('dimmed'); } }, 'Ir al descanso') : null
+      )
+    );
+    $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, makeStatsCol(true)));
+    return;
+  }
+
+  // Estado Activo normal (HU-07, HU-11, HU-39, HU-44)
+  const greetMsg = msgs.greet(k.kid.nick, pet)[ageGrp];
+  const leftCard = h('section', { className: 'kid-hero' },
+    h('h2', {}, `¡Hola! Soy ${pet}.`),
+    h('img', { className: 'mascot', src: '../assets/images/mascota-activa.svg', alt: `${pet} feliz`, width: 220, height: 257 }),
+    h('p', { className: 'kid-sub' }, greetMsg),
+    h('div', { className: 'row' },
+      h('button', { className: 'btn sec', type: 'button', 'aria-pressed': 'false', onclick: ev => say(greetMsg, ev.currentTarget) }, '♪ Escuchar'),
+      h('button', { className: 'btn', type: 'button', onclick: () => setChildPhase('farewell') }, 'Despedirme')
+    ),
+    h('p', { className: 'hint', id: 'c-audio-note', role: 'status' }),
+    h('div', { className: 'kid-sim', 'aria-label': 'Controles de simulación de tiempo' },
+      h('button', {
+        className: 'chip', type: 'button',
+        onclick: () => {
+          k.used = Math.min(total(k), k.used + 5);
+          if (left(k) === 0) setChildPhase('dimmed');
+          else if (left(k) <= 5) setChildPhase('warn5');
+          else { renderChild(); saveState(); }
+        }
+      }, 'Simular −5 min'),
+      h('button', {
+        className: 'chip', type: 'button',
+        onclick: () => { k.used = Math.max(k.used, total(k) - 5); setChildPhase('warn5'); }
+      }, 'Ir a 5 min (Fase 1)'),
+      h('button', {
+        className: 'chip', type: 'button',
+        onclick: () => { k.used = total(k); setChildPhase('dimmed'); }
+      }, 'Agotar tiempo (Fase 2)')
+    )
+  );
+  $('#cv-mascot').replaceChildren(h('div', { className: 'kid-grid' }, leftCard, makeStatsCol(false)));
+}
+
+function renderChildStreak(k, pet) {
+  const cal = Array.isArray(k.calendar) ? k.calendar : Array(31).fill('—');
+  const offset = 3; // Octubre 2026 empieza jueves
+  const cells = [];
+  for (let e = 0; e < offset; e++) cells.push(h('div', { 'aria-hidden': 'true' }));
+  for (let d = 1; d <= 31; d++) {
+    const st = cal[d - 1] || '—';
+    const cls = 'cal-day' + (st === '✓' ? ' ok' : st === '×' ? ' miss' : '') + (d === k.todayDay ? ' today' : '');
+    cells.push(h('div', { className: cls }, h('b', {}, d), h('span', {}, st)));
+  }
+  const calCard = h('section', { className: 'kid-panel white' },
+    h('h3', {}, `Calendario de ${k.kid.nick} · Octubre 2026`),
+    h('div', { className: 'cal-head' }, ...L.map(d => h('span', {}, d))),
+    h('div', { className: 'cal-grid' }, ...cells),
+    h('div', { className: 'cal-legend' },
+      h('span', {}, '✓ Cumplido'),
+      h('span', {}, '× No cumplido'),
+      h('span', {}, '— Sin registro')
+    )
+  );
+  const progCard = h('section', { className: 'kid-panel white' },
+    h('h3', {}, `${k.streak} días`),
+    h('p', { className: 'hint' }, 'Racha actual'),
+    h('h3', {}, String(k.points)),
+    h('p', { className: 'hint' }, 'Puntos'),
+    h('p', {}, 'Cada día es una nueva oportunidad.'),
+    h('button', { className: 'btn sec block', type: 'button', onclick: () => goChild('mascot') }, 'Volver a mi mascota')
+  );
+  $('#cv-streak').replaceChildren(h('div', { className: 'kid-grid' }, calCard, progCard));
+}
+
+/* ---------- Listeners de borradores, visibilidad y sincronización ---------- */
+['#r-mail', '#p-nick', '#r-new', '#a-new', '#pet-name'].forEach(selStr => {
+  const el = $(selStr);
+  if (el) el.addEventListener('input', saveState);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopAudio(); saveState(); }
+});
+window.addEventListener('pagehide', () => { stopAudio(); saveState(); });
+window.addEventListener('storage', ev => {
+  if (ev.key === STORAGE_KEY) {
+    loadState();
+    if (S.mode === 'child') renderChild();
+    else render();
+  }
+});
+
+/* ---------- Inicialización ---------- */
+loadState();
+applyDraftsToDOM();
+if (location.hash === '#nino') enterChildMode(false);
+else if (S.mode === 'child') enterChildMode(false);
+else go(S.in ? (S.parentView || 'inicio') : (AUTH.includes(S.parentView) ? S.parentView : 'home'));
+
+if (S.code && S.exp > Date.now() && $('#code')) {
+  $('#code').textContent = S.code.split('').join(' ');
+  $('#code').setAttribute('aria-label', 'Código ' + S.code.split('').join(' '));
+  tick(); timer = setInterval(tick, 1000);
+}
