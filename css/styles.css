@@ -36,23 +36,34 @@ body.mode-child #child-app{display:block}
 [hidden]{display:none!important}
 /* components */
 .card,.c-card{border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:0 0 16px;background:#fff}
+.card>*:last-child,.c-card>*:last-child,.kid-panel>*:last-child{margin-bottom:0}
 .narrow{max-width:480px}
-.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .view#v-control .cols,.view#v-reglas .cols,.view#v-notif .cols,#v-perfil .cols{grid-template-columns:1fr 1fr}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:0 0 16px}
 .stat{margin:0;background:var(--mint);border:1px solid var(--line);border-radius:var(--r);padding:16px;font-size:12px}
-.stat b{display:block;font-size:26px;line-height:1.3}
-.f{margin:0 0 14px;border:0;padding:0}.f label,legend,.label-title{display:block;font-size:12px;margin-bottom:6px;font-family:"Momo Trust Display",sans-serif}
-input,select{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 13px;font:inherit;background:#fff;color:var(--ink)}
+.stat b{display:block;font-size:26px;line-height:1.25;margin-bottom:2px}
+.f{margin:0 0 14px;border:0;padding:0;min-width:0}.f label,legend,.label-title{display:block;font-size:12px;margin-bottom:6px;font-family:"Momo Trust Display",sans-serif}
+input,select{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 13px;font:13px/1.4 "Oxygen Mono",ui-monospace,monospace;background:#fff;color:var(--ink)}
 input[type=checkbox]{width:18px;height:18px;accent-color:#0b8f5a;flex:none}
 small{display:block;font-size:11px;margin-top:4px}
-.btn{background:var(--go);border:1px solid var(--line);border-radius:24px;height:46px;padding:0 22px;font-size:13px;cursor:pointer;color:var(--ink);margin:0 6px 8px 0;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
-.btn.sec{background:#fff}.btn.mint{background:var(--mint)}.btn.block{display:flex;width:100%}.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn{background:var(--go);border:1px solid var(--line);border-radius:24px;height:44px;padding:0 22px;font-size:13px;cursor:pointer;color:var(--ink);margin:0 6px 8px 0;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.2}
+.btn.sec{background:#fff}.btn.mint{background:var(--mint)}.btn.block{display:flex;width:100%;margin:0 0 10px}.btn:disabled{opacity:.6;cursor:not-allowed}
 .btn:not(:disabled):hover{filter:brightness(.96)}
 .link{all:unset;cursor:pointer;text-decoration:underline;font:inherit;font-family:"Momo Trust Display",sans-serif}
 .link:focus-visible{outline:3px solid #0b6b6f;outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row .f{margin-bottom:0;flex:1 1 180px}
+.row .btn{margin:0}
+.age-row{margin:14px 0 0}
+.age-row .f{flex:0 1 200px}
+.card-actions{margin-top:14px}
+.schedule-row{margin:12px 0 14px;align-items:end}
+.schedule-row .chk{margin:0}
+.quick-col{display:flex;flex-direction:column}
+.quick-col .card{margin-top:6px;margin-bottom:0}
+.status-inline{margin:8px 0 0;min-height:0}.status-inline:empty{display:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chip{border:1px solid var(--line);border-radius:16px;background:#fff;height:32px;padding:0 14px;font-size:13px;cursor:pointer;color:var(--ink)}
 .chip.on,.chip[aria-pressed=true]{background:var(--go)}
@@ -122,12 +133,27 @@ dialog::backdrop{background:rgba(31,41,51,.45)}
 .kid-panel.white{background:#fff}
 .kid-panel h3{font-size:16px;margin:0 0 10px}
 .kid-kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.kid-kpi b{font-size:26px;display:inline-block;margin-right:4px}
+.kid-kpi b{font-size:28px;line-height:1.2;display:inline-block;margin-right:4px}
 .kid-kpi span{font-size:13px}
+.kid-stats-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.kid-stat-box{background:var(--mint);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:4px}
+.kid-stat-num{display:flex;align-items:baseline;gap:6px}
+.kid-stat-num b{font-size:30px;line-height:1.15}
+.kid-stat-num span{font-size:14px}
+.kid-stat-lbl{margin:0;font-size:13px}
+.kid-note-card{display:flex;flex-direction:column;gap:14px}
+.kid-note-card p{margin:0;font-size:13px;line-height:1.5}
+.kid-note-card .btn{margin:0}
 .kid-time{font:36px/1.2 "Momo Trust Display",sans-serif;margin:6px 0}
 .kid-time small{font:16px "Oxygen Mono",monospace;margin-left:6px}
 .kid-bar{height:16px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
 .kid-bar i{display:block;height:100%;background:var(--go);border-radius:16px;transition:width .35s}
+/* HU-11 CA-02: cambio de color y forma/patrón al quedar <= 5 min */
+.kid-panel.warn-low{background:#fff8eb;border:2px dashed #b45309}
+.kid-badge{display:inline-flex;align-items:center;gap:6px;background:#fef3c7;border:1.5px solid #b45309;color:#78350f;border-radius:12px;padding:3px 10px;font-family:"Momo Trust Display",sans-serif;font-size:12px;margin-bottom:6px}
+.kid-bar.warn-low{border-color:#b45309;border-radius:6px;height:20px}
+.kid-bar.warn-low i{background:repeating-linear-gradient(45deg,#f59e0b,#f59e0b 10px,#fbbf24 10px,#fbbf24 20px);border-radius:4px}
+.kid-msg-icon{font-size:28px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--mint);border:1px solid var(--line)}
 .kid-rules{margin:0;padding:0;list-style:none;font-size:15px;display:flex;flex-direction:column;gap:4px}
 .kid-sim{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:8px;border-top:1px dashed var(--line);width:100%}
 .kid-sim .chip{font-size:12px;height:30px;padding:0 12px}
@@ -138,9 +164,14 @@ dialog::backdrop{background:rgba(31,41,51,.45)}
 .kid-opts .btn{width:100%;margin:0}
 .kid-opts .btn.picked{background:var(--mint);border-color:var(--ink)}
 
-/* HU-13 Atenuación progresiva de la pantalla (fase 2) */
-#child-main.dimmed #c-area{background:#d7eceb}
-#child-main.dimmed .kid-hero,#child-main.dimmed .kid-panel{background:#eef7f7;border-color:#9fc9c7}
+/* HU-13 Atenuación progresiva por pasos de 100% a 40% manteniendo contraste >= 4.5:1 */
+#child-main.dimmed[data-dim="0"] #c-area{background:#e9f4f3}
+#child-main.dimmed[data-dim="1"] #c-area{background:#cde2e0}
+#child-main.dimmed[data-dim="2"] #c-area{background:#a5c7c4}
+#child-main.dimmed[data-dim="3"] #c-area{background:#7ea9a6}
+#child-main.dimmed[data-dim="4"] #c-area{background:#5c8683}
+#child-main.dimmed .kid-hero,#child-main.dimmed .kid-panel{background:#f3f9f8;border-color:#688f8c;color:#111a21}
+#child-main.dimmed[data-dim="3"] .kid-hero,#child-main.dimmed[data-dim="3"] .kid-panel,#child-main.dimmed[data-dim="4"] .kid-hero,#child-main.dimmed[data-dim="4"] .kid-panel{background:#e6f0ef;border-color:#3a5e5c;color:#0f171d}
 
 /* HU-17 Calendario mensual */
 .cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center}

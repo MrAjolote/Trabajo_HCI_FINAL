@@ -53,7 +53,7 @@
 
 <!-- HU-01 -->
 <section class="view" id="v-registro"><div class="card narrow">
-  <p class="logo">Movikids</p><h2>Crea tu cuenta de Padre</h2>
+  <p class="logo">Movikids</p><h2>Crea tu cuenta de padre</h2>
   <form id="f-reg" novalidate>
     <div class="f"><label for="r-mail">Correo electrónico</label><input id="r-mail" type="email" autocomplete="email" placeholder="nombre@gmail.com" aria-describedby="r-err"></div>
     <div class="f"><label for="r-pw">Contraseña (mínimo 8 caracteres)</label><div class="pw"><input id="r-pw" type="password" autocomplete="new-password" aria-describedby="r-err"><button type="button" class="eye" data-eye="r-pw" aria-label="Mostrar u ocultar contraseña">👁</button></div></div>
@@ -82,8 +82,8 @@
   <dl class="dl">
     <dt>Qué datos tratamos</dt><dd>Apodo, edad, tiempos de uso y rachas de tu hijo.</dd>
     <dt>Para qué</dt><dd>Gestionar el cierre amigable del tiempo de pantalla.</dd>
-    <dt>Quién los ve</dt><dd>Solo tú como padre o tutor.</dd>
-    <dt>Tus derechos</dt><dd>Puedes releer este aviso en Privacidad dentro de tu panel.</dd>
+    <dt>Quién los ve</dt><dd>Tú como padre o tutor y, solo si tú lo autorizas expresamente, un psicólogo.</dd>
+    <dt>Tus derechos</dt><dd>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición escribiendo a privacidad@movikids.app y releer este aviso en Privacidad dentro de tu panel.</dd>
   </dl>
   <label class="chk"><input type="checkbox" id="c-ok"> Leí el aviso y doy mi consentimiento expreso como padre o tutor</label>
   <p class="err" id="c-err" role="alert"></p>
@@ -117,22 +117,27 @@
 
 <!-- HU-10 / HU-26 / HU-29 / HU-03 -->
 <section class="view" id="v-inicio">
-  <div class="stats"><p class="stat"><b data-b="used" data-f="min"></b>Tiempo usado hoy</p><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p><p class="stat"><b><span data-b="streak"></span> días</b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos</p></div>
+  <div class="stats"><p class="stat"><b data-b="used" data-f="min"></b>Tiempo usado hoy</p><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p><p class="stat"><b data-b="streak" data-f="days"></b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos</p></div>
   <div id="paused" class="note" hidden><b>Pausa activa.</b> El niño pasa por el Freno amigable. <button class="btn sec" id="resume" type="button">Reanudar</button></div>
   <div class="cols">
     <div>
-      <section class="card"><h3>Informe diario de hoy (HU-10)</h3><p id="rep"></p><div class="bar" role="progressbar" aria-label="Tiempo usado hoy" id="pg" aria-valuemin="0" aria-valuemax="100"><i id="pg-i"></i></div>
+      <section class="card"><h3>Informe diario de hoy</h3><p id="rep"></p><div class="bar" role="progressbar" aria-label="Tiempo usado hoy" id="pg" aria-valuemin="0" aria-valuemax="100"><i id="pg-i"></i></div>
         <p class="meta"><span id="rep-s"></span><span>Tiempo extra pedido hoy: <span data-b="extra" data-f="yn"></span></span><span>Sesión completada hoy: <span id="rep-done"></span></span></p></section>
-      <section class="card"><h3>Vínculo y mascota (HU-03 / HU-07)</h3>
+      <section class="card"><h3>Vínculo, edad y mascota</h3>
         <p id="link-info"></p>
-        <div class="row"><button class="btn sec" id="gen-home-code" type="button">Generar código de vinculación</button><button class="btn sec" id="open-child-card" type="button">Abrir espacio del niño</button></div>
+        <div class="row age-row">
+          <div class="f"><label for="dash-age">Edad del perfil (4 a 9 años)</label><select id="dash-age"></select></div>
+          <button class="btn sec" id="dash-age-save" type="button">Actualizar edad</button>
+        </div>
+        <p class="hint status-inline" id="dash-age-msg" role="status"></p>
+        <div class="row card-actions"><button class="btn sec" id="gen-home-code" type="button">Generar código de vinculación</button><button class="btn sec" id="open-child-card" type="button">Abrir espacio del niño</button></div>
       </section>
     </div>
-    <div><h3>Acciones rápidas</h3>
+    <div class="quick-col"><h3>Acciones rápidas</h3>
       <button class="btn block" data-go="control" type="button">Ajustar tiempo</button>
       <button class="btn sec block" id="pause" type="button">Pausar ahora</button>
       <button class="btn sec block" data-go="reglas" type="button">Reglas y actividades</button>
-      <section class="card"><h3>Solicitud pendiente (HU-29)</h3><p id="req">Sin solicitudes.</p><div class="row"><button class="btn" id="req-y" type="button">Aprobar</button><button class="btn sec" id="req-n" type="button">Ahora no</button></div><p id="req-m" role="status"></p></section>
+      <section class="card"><h3>Solicitud pendiente</h3><p id="req">Sin solicitudes.</p><div class="row"><button class="btn" id="req-y" type="button">Aprobar</button><button class="btn sec" id="req-n" type="button">Ahora no</button></div><p class="hint status-inline" id="req-m" role="status"></p></section>
     </div>
   </div>
 </section>
@@ -141,48 +146,55 @@
 <section class="view" id="v-control">
   <div class="stats"><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="used" data-f="min"></b>Usado hoy</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p></div>
   <div class="cols">
-    <section class="card"><h3>Aumentar tiempo (HU-08)</h3><div class="chips" data-adj="1"><button class="chip" type="button" data-v="15">+15 min</button><button class="chip" type="button" data-v="30">+30 min</button><button class="chip" type="button" data-v="45">+45 min</button><button class="chip" type="button" data-v="">Personalizado</button></div>
-      <div class="f"><label for="a-up">Minutos a sumar</label><input id="a-up" type="number" min="1" value="15"></div><button class="btn" id="a-yes" type="button">Aplicar aumento</button><p class="note" id="a-msg" role="status" hidden></p></section>
-    <section class="card"><h3>Reducir tiempo (HU-08)</h3><div class="chips" data-adj="-1"><button class="chip" type="button" data-v="15">−15 min</button><button class="chip" type="button" data-v="30">−30 min</button><button class="chip" type="button" data-v="45">−45 min</button><button class="chip" type="button" data-v="">Personalizado</button></div>
-      <div class="f"><label for="a-dn">Minutos a restar</label><input id="a-dn" type="number" min="1" value="15"></div><button class="btn" id="d-yes" type="button">Aplicar reducción</button><p class="note" id="d-msg" role="status">Si el nuevo límite queda por debajo de lo usado, el tiempo restante será 0.</p></section>
+    <section class="card"><h3>Aumentar tiempo</h3><p class="hint">Rango permitido: 30 min a 3 h en pasos de 15 min.</p><div class="chips" data-adj="1"><button class="chip on" type="button" data-v="15">+15 min</button><button class="chip" type="button" data-v="30">+30 min</button><button class="chip" type="button" data-v="45">+45 min</button><button class="chip" type="button" data-v="60">+60 min</button></div>
+      <div class="f"><label for="a-up">Minutos a sumar (pasos de 15)</label><input id="a-up" type="number" min="15" max="150" step="15" value="15"></div><button class="btn" id="a-yes" type="button">Aplicar aumento</button><p class="note" id="a-msg" role="status" hidden></p></section>
+    <section class="card"><h3>Reducir tiempo</h3><p class="hint">Rango permitido: 30 min a 3 h en pasos de 15 min.</p><div class="chips" data-adj="-1"><button class="chip on" type="button" data-v="15">−15 min</button><button class="chip" type="button" data-v="30">−30 min</button><button class="chip" type="button" data-v="45">−45 min</button><button class="chip" type="button" data-v="60">−60 min</button></div>
+      <div class="f"><label for="a-dn">Minutos a restar (pasos de 15)</label><input id="a-dn" type="number" min="15" max="150" step="15" value="15"></div><button class="btn" id="d-yes" type="button">Aplicar reducción</button><p class="note" id="d-msg" role="status">Si el nuevo límite queda por debajo de lo usado, el tiempo restante será 0.</p></section>
   </div>
-  <section class="card"><h3>Renovación diaria automática (HU-32)</h3><p>A las 00:00 el tiempo usado vuelve a 0 y el tiempo extra no se acumula.</p><button class="btn sec" id="renew" type="button">Simular medianoche</button> <span id="renew-m" role="status"></span></section>
+  <section class="card"><h3>Renovación diaria automática</h3><p>A las 00:00 (hora local) el tiempo usado vuelve a 0 automáticamente y el tiempo extra no se acumula. Si hay un horario de descanso vigente, la pantalla de descanso se mantiene hasta que termine.</p>
+    <div class="cols2 schedule-row">
+      <label class="chk"><input type="checkbox" id="n-on"> Horario de descanso nocturno vigente</label>
+      <div class="row"><div class="f"><label for="n-from">Desde</label><input type="time" id="n-from" value="21:00"></div><div class="f"><label for="n-to">Hasta</label><input type="time" id="n-to" value="07:00"></div></div>
+    </div>
+    <div class="row"><button class="btn sec" id="n-save" type="button">Guardar horario</button><button class="btn sec" id="renew" type="button">Simular medianoche</button></div>
+    <p class="hint status-inline" id="renew-m" role="status"></p></section>
 </section>
 
 <!-- HU-10 / HU-28 / HU-17 / HU-18 / HU-19 -->
 <section class="view" id="v-informes">
   <div class="tabs" role="tablist" aria-label="Tipo de informe"><button role="tab" type="button" data-tab="d" aria-selected="true">Diario</button><button role="tab" type="button" data-tab="s" aria-selected="false">Semanal</button><button role="tab" type="button" data-tab="r" aria-selected="false">Rachas y puntos</button></div>
-  <section class="card tp" id="t-d" role="tabpanel"><h3>Informe diario (HU-10)</h3><p id="rep2"></p><p>Tiempo extra pedido hoy: <b data-b="extra" data-f="yn"></b></p></section>
-  <section class="card tp" id="t-s" role="tabpanel" hidden><h3>Uso de cada día frente al límite (HU-28)</h3><div class="bars" id="bars" role="img" aria-label=""></div><div class="stats" id="wk"></div></section>
-  <section class="card tp" id="t-r" role="tabpanel" hidden><h3>Días cumplidos esta semana (HU-17)</h3><div class="days" id="days-p"></div><p>Un día cuenta como cumplido cuando el niño completó el cierre con la mascota, incluso con tiempo extra aprobado por ti.</p><p>Cuando un día no se cumple, la racha vuelve a cero y la mascota lo anima: «Mañana lo intentamos juntos» (HU-19). No se quitan puntos.</p><div class="stats"><p class="stat"><b data-b="streak"></b>Racha actual (días)</p><p class="stat"><b data-b="points"></b>Puntos del niño</p></div></section>
+  <section class="card tp" id="t-d" role="tabpanel"><h3>Informe diario</h3><p id="rep2"></p><p>Tiempo extra pedido hoy: <b data-b="extra" data-f="yn"></b></p></section>
+  <section class="card tp" id="t-s" role="tabpanel" hidden><h3>Uso de cada día frente al límite</h3><div class="bars" id="bars" role="img" aria-label=""></div><div class="stats" id="wk"></div></section>
+  <section class="card tp" id="t-r" role="tabpanel" hidden><h3>Días cumplidos esta semana</h3><div class="days" id="days-p"></div><p>Un día cuenta como cumplido cuando el niño completó el cierre con la mascota, incluso con tiempo extra aprobado por ti.</p><p>Cuando un día no se cumple, la racha vuelve a cero y la mascota lo anima: «Mañana lo intentamos juntos». No se quitan puntos.</p><div class="stats"><p class="stat"><b data-b="streak" data-f="days"></b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos del niño</p></div></section>
 </section>
 
 <!-- HU-39 / HU-42 -->
 <section class="view" id="v-reglas"><div class="cols">
-  <section class="card"><h3>Condiciones previas al uso (HU-39)</h3><p>Elige hasta 3 que el niño debe cumplir antes de usar la pantalla.</p><div id="rules"></div>
+  <section class="card"><h3>Condiciones previas al uso</h3><p>Elige hasta 3 que el niño debe cumplir antes de usar la pantalla.</p><div id="rules"></div>
     <div class="row"><div class="f"><label for="r-new">Condición propia</label><input id="r-new" maxlength="30"></div><button class="btn sec" id="r-add" type="button">Agregar</button></div>
-    <p id="r-m" role="status"></p><p class="note">Así lo verá el niño: <b id="r-prev"></b></p></section>
-  <section class="card"><h3>Actividades sin pantalla permitidas (HU-42)</h3><p>La mascota propondrá 3 al terminar el tiempo (HU-37).</p><div id="acts"></div>
+    <p class="hint status-inline" id="r-m" role="status"></p><p class="note">Así lo verá el niño: <b id="r-prev"></b></p></section>
+  <section class="card"><h3>Actividades sin pantalla permitidas</h3><p>La mascota propondrá 3 al terminar el tiempo.</p><div id="acts"></div>
     <div class="row"><div class="f"><label for="a-new">Actividad propia (máx. 30 caracteres)</label><input id="a-new" maxlength="30"></div><button class="btn sec" id="a-add" type="button">Agregar</button></div>
-    <p id="a-m" role="status">Deben quedar al menos 2 actividades activas.</p></section>
-</div><button class="btn" id="rl-save" type="button">Guardar reglas</button> <span id="rl-m" role="status"></span></section>
+    <p class="hint status-inline" id="a-m" role="status">Deben quedar al menos 2 actividades activas.</p></section>
+</div><div class="row"><button class="btn" id="rl-save" type="button">Guardar reglas</button><span class="hint" id="rl-m" role="status"></span></div></section>
 
 <!-- HU-27 / HU-38 -->
 <section class="view" id="v-notif"><div class="cols">
-  <section class="card"><h3>Aviso al terminar la sesión (HU-27)</h3>
+  <section class="card"><h3>Aviso al terminar la sesión</h3>
     <label class="chk"><input type="checkbox" id="nt-end" checked> Avisarme cuando mi hijo termine su sesión</label><small>Puedes desactivarlo; el dato queda en el informe diario.</small><ul class="list" id="nt-list"></ul></section>
-  <section class="card"><h3>Audio de la mascota (HU-38)</h3>
+  <section class="card"><h3>Audio de la mascota</h3>
     <label class="chk"><input type="checkbox" id="nt-voice" checked> Voz suave de la mascota en los avisos</label><small>Si lo silencias, el aviso visual con texto se mantiene. No se usan sonidos de alarma.</small></section>
 </div></section>
 
 <!-- HU-09 -->
 <section class="view" id="v-privacidad">
-  <section class="card"><h3>Consentimiento parental y aviso de privacidad (HU-09)</h3>
+  <section class="card"><h3>Consentimiento parental y aviso de privacidad</h3>
     <p>Tu consentimiento expreso está registrado para gestionar el perfil y los tiempos de <b data-b="kid"></b>.</p>
     <dl class="dl">
       <dt>Qué datos tratamos</dt><dd>Apodo, edad (4 a 9 años), tiempos de uso y rachas.</dd>
       <dt>Para qué</dt><dd>Calcular el tiempo restante y acompañar el cierre amigable sin pantalla.</dd>
-      <dt>Quién los ve</dt><dd>Únicamente tú como padre o tutor.</dd>
+      <dt>Quién los ve</dt><dd>Tú como padre o tutor y, solo si tú lo autorizas expresamente, un psicólogo.</dd>
+      <dt>Cómo ejercer tus derechos</dt><dd>Puedes solicitar acceso, rectificación, cancelación y oposición escribiendo a privacidad@movikids.app.</dd>
     </dl>
     <div class="row"><button class="btn sec" id="pv-aviso" type="button">Volver a leer el aviso de privacidad</button></div>
   </section>
