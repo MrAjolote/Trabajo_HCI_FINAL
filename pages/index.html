@@ -13,13 +13,19 @@
 <body class="auth">
 <a class="skip" href="#main">Saltar al contenido</a>
 
-<!-- ==================== INTERFAZ DEL PADRE ==================== -->
-<aside id="brand" aria-label="Marca Movikids">
-  <img src="../assets/images/mascota-activa.svg" alt="Mascota pingüino de Movikids leyendo un libro" width="205" height="240">
-  <p class="logo">Movikids</p>
-  <p>Un freno amigable para el tiempo de pantalla de tu familia</p>
-</aside>
+<!-- Cabecera unificada para pantallas de acceso (Login / Registro / Onboarding) -->
+<header id="auth-top" aria-label="Barra superior de acceso">
+  <div class="auth-brand-inline">
+    <span class="logo">Movikids</span>
+    <span class="auth-tag">acompañamiento familiar amable</span>
+  </div>
+  <div class="role-switch" role="navigation" aria-label="Cambiar perfil de acceso">
+    <button type="button" class="pill-switch on" data-go="login">👨‍👩‍👧 Acceso padres</button>
+    <button type="button" class="pill-switch" id="auth-child-btn">🐧 Espacio del niño</button>
+  </div>
+</header>
 
+<!-- ==================== INTERFAZ DEL PADRE ==================== -->
 <nav id="side" aria-label="Menú del panel del padre">
   <p class="logo">Movikids</p>
   <button type="button" id="navtoggle" aria-expanded="false" aria-controls="navlist"><span class="nt-cur"><span id="nt-ico" aria-hidden="true"></span><span><span class="sr">Menú, sección actual: </span><span id="nt-txt">Inicio</span></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -27,60 +33,99 @@
     <button type="button" data-go="inicio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg><span>Inicio</span></button>
     <button type="button" data-go="control"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/></svg><span>Control de tiempo</span></button>
     <button type="button" data-go="informes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg><span>Informes</span></button>
+    <button type="button" data-go="dibujos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span>Dibujos</span></button>
     <button type="button" data-go="reglas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6H20M9.5 12H20M9.5 18H20"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></svg><span>Reglas del hogar</span></button>
     <button type="button" data-go="notif"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.8 2H4.2z"/><path d="M10 21.2a2.2 2.2 0 0 0 4 0"/></svg><span>Notificaciones</span></button>
     <button type="button" data-go="privacidad"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 20 6v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg><span>Privacidad</span></button>
-    <button type="button" id="open-child"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8.4 14.2c.9 1.5 2.2 2.3 3.6 2.3s2.7-.8 3.6-2.3"/><path d="M9 9.6h.01M15 9.6h.01"/></svg><span>Espacio del niño</span></button>
+    <button type="button" id="open-child" class="side-child-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8.4 14.2c.9 1.5 2.2 2.3 3.6 2.3s2.7-.8 3.6-2.3"/><path d="M9 9.6h.01M15 9.6h.01"/></svg><span>Espacio del niño</span></button>
   </div>
 </nav>
 
 <div id="wrap">
-<header id="top"><h1 id="ttl" tabindex="-1">Movikids</h1><p class="who"><span data-b="kid"></span> · Padre <button class="link" id="logout" type="button">Cerrar sesión</button></p></header>
+<header id="top">
+  <h1 id="ttl" tabindex="-1">Dashboard</h1>
+  <div class="top-right">
+    <button type="button" class="pill-switch" id="top-open-child">🐧 Vista de <span data-b="kid"></span></button>
+    <p class="who"><span data-b="kid"></span> · Padre <button class="link" id="logout" type="button">Cerrar sesión</button></p>
+  </div>
+</header>
 <main id="main">
 <div class="chips" id="kids" role="group" aria-label="Selector de niño" hidden></div><p class="sr" id="kids-m" role="status"></p>
 
-<!-- Inicio / hero -->
-<section class="view" id="v-home">
-  <p class="logo">Movikids</p><h2>Cerrar la pantalla sin pelear</h2>
-  <p>Define el tiempo diario, recibe informes claros y deja que la mascota acompañe a tu hijo (4 a 9 años) en un cierre amable.</p>
-  <div class="row">
-    <button class="btn" data-go="registro">Crear cuenta</button>
-    <button class="btn sec" data-go="login">Iniciar sesión</button>
-    <button class="btn sec" id="home-child" type="button">Espacio del niño (código)</button>
+<!-- Login directo unificado con el estilo de la app -->
+<section class="view" id="v-login">
+  <div class="auth-shell">
+    <section class="card auth-welcome">
+      <img src="../assets/images/mascota-activa.svg" alt="Mascota pingüino de Movikids leyendo un libro" width="145" height="170">
+      <h2>Cerrar la pantalla sin pelear</h2>
+      <p>Define límites saludables, conversa con una mascota de voz suave y acompaña el descanso creativo de tu hijo (4 a 9 años).</p>
+      <ul class="auth-feats">
+        <li>⏱ Freno amigable progresivo en 3 fases sin cortes bruscos</li>
+        <li>🐧 Mascota interactiva con voz cálida y lenguaje seguro</li>
+        <li>🎨 Actividades calmadas y recuerdos de dibujo en familia</li>
+      </ul>
+      <div class="demo-box">
+        <div>
+          <b>Acceso rápido de prueba</b>
+          <small>padre@movikids.app · movikids1</small>
+        </div>
+        <button class="btn sec" id="fill-demo" type="button">Entrar con demo</button>
+      </div>
+    </section>
+
+    <section class="card auth-form-card">
+      <p class="step-tag">Panel familiar</p>
+      <h2>Iniciar sesión</h2>
+      <p class="hint">Ingresa con tu cuenta de padre, madre o tutor.</p>
+      <form id="f-log" novalidate>
+        <div class="f"><label for="l-mail">Correo electrónico</label><input id="l-mail" type="email" autocomplete="email" placeholder="nombre@gmail.com"></div>
+        <div class="f"><label for="l-pw">Contraseña</label><div class="pw"><input id="l-pw" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres"><button type="button" class="eye" data-eye="l-pw" aria-label="Mostrar u ocultar contraseña">👁</button></div></div>
+        <p class="err" id="l-err" role="alert"></p>
+        <button class="btn block" type="submit">Iniciar sesión</button>
+      </form>
+      <div class="auth-links">
+        <p>¿Primera vez en Movikids? <button class="link" data-go="registro" type="button">Crear cuenta nueva</button></p>
+        <p>¿Tienes el dispositivo de tu hijo? <button class="link" id="home-child" type="button">Ingresar código de 4 dígitos</button></p>
+        <p class="hint"><button class="link" id="demo-reset" type="button">Restablecer datos de demostración</button></p>
+      </div>
+    </section>
   </div>
-  <p class="hint"><button class="link" id="demo-reset" type="button">Restablecer datos demo</button></p>
 </section>
 
-<!-- HU-01 -->
-<section class="view" id="v-registro"><div class="card narrow">
-  <p class="logo">Movikids</p><h2>Crea tu cuenta de padre</h2>
-  <form id="f-reg" novalidate>
-    <div class="f"><label for="r-mail">Correo electrónico</label><input id="r-mail" type="email" autocomplete="email" placeholder="nombre@gmail.com" aria-describedby="r-err"></div>
-    <div class="f"><label for="r-pw">Contraseña (mínimo 8 caracteres)</label><div class="pw"><input id="r-pw" type="password" autocomplete="new-password" aria-describedby="r-err"><button type="button" class="eye" data-eye="r-pw" aria-label="Mostrar u ocultar contraseña">👁</button></div></div>
-    <p class="err" id="r-err" role="alert"></p>
-    <button class="btn" type="submit">Registrarme</button>
-  </form>
-  <p>¿Ya tienes cuenta? <button class="link" data-go="login">Inicia sesión</button></p>
-</div></section>
+<!-- Registro unificado -->
+<section class="view" id="v-registro">
+  <div class="auth-shell">
+    <section class="card auth-welcome">
+      <img src="../assets/images/mascota-activa.svg" alt="Mascota pingüino de Movikids" width="145" height="170">
+      <h2>Configura tu hogar en 3 pasos</h2>
+      <p>Solo pedimos lo indispensable para acompañar el tiempo de pantalla con respeto y privacidad.</p>
+      <ul class="auth-feats">
+        <li>1 · Crea tu cuenta familiar y revisa el aviso de privacidad</li>
+        <li>2 · Registra el apodo y edad de tu hijo (sin apellidos ni fotos)</li>
+        <li>3 · Vincula su dispositivo con un código de 4 dígitos</li>
+      </ul>
+    </section>
 
-<!-- HU-02 -->
-<section class="view" id="v-login"><div class="card narrow">
-  <p class="logo">Movikids</p><h2>Bienvenido de nuevo</h2>
-  <form id="f-log" novalidate>
-    <div class="f"><label for="l-mail">Correo electrónico</label><input id="l-mail" type="email" autocomplete="email" placeholder="nombre@gmail.com"></div>
-    <div class="f"><label for="l-pw">Contraseña</label><div class="pw"><input id="l-pw" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="l-pw" aria-label="Mostrar u ocultar contraseña">👁</button></div></div>
-    <p class="err" id="l-err" role="alert"></p>
-    <button class="btn" type="submit">Iniciar sesión</button>
-  </form>
-  <p class="hint">Demo: padre@movikids.app · movikids1</p>
-  <p><button class="link" data-go="registro">Crear cuenta nueva</button> · <button class="link" data-go="home">Inicio</button></p>
-</div></section>
+    <section class="card auth-form-card">
+      <p class="step-tag">Paso 1 de 3 · Cuenta</p>
+      <h2>Crea tu cuenta de padre</h2>
+      <form id="f-reg" novalidate>
+        <div class="f"><label for="r-mail">Correo electrónico</label><input id="r-mail" type="email" autocomplete="email" placeholder="nombre@gmail.com" aria-describedby="r-err"></div>
+        <div class="f"><label for="r-pw">Contraseña (mínimo 8 caracteres)</label><div class="pw"><input id="r-pw" type="password" autocomplete="new-password" placeholder="Al menos 8 caracteres" aria-describedby="r-err"><button type="button" class="eye" data-eye="r-pw" aria-label="Mostrar u ocultar contraseña">👁</button></div></div>
+        <p class="err" id="r-err" role="alert"></p>
+        <button class="btn block" type="submit">Registrarme</button>
+      </form>
+      <p>¿Ya tienes cuenta? <button class="link" data-go="login" type="button">Inicia sesión</button></p>
+    </section>
+  </div>
+</section>
 
-<!-- HU-09 -->
-<section class="view" id="v-consent"><div class="card">
-  <p class="logo">Movikids</p><h2>Antes de crear el perfil de tu hijo</h2><p>Aviso de privacidad en lenguaje claro.</p>
+<!-- Consentimiento -->
+<section class="view" id="v-consent"><div class="card auth-wide">
+  <p class="step-tag">Paso 2 de 3 · Privacidad</p>
+  <h2>Antes de crear el perfil de tu hijo</h2><p>Aviso de privacidad en lenguaje claro.</p>
   <dl class="dl">
-    <dt>Qué datos tratamos</dt><dd>Apodo, edad, tiempos de uso y rachas de tu hijo.</dd>
+    <dt>Qué datos tratamos</dt><dd>Apodo, edad, tiempos de uso, rachas y dibujos guardados en familia.</dd>
     <dt>Para qué</dt><dd>Gestionar el cierre amigable del tiempo de pantalla.</dd>
     <dt>Quién los ve</dt><dd>Tú como padre o tutor y, solo si tú lo autorizas expresamente, un psicólogo.</dd>
     <dt>Tus derechos</dt><dd>Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición escribiendo a privacidad@movikids.app y releer este aviso en Privacidad dentro de tu panel.</dd>
@@ -90,9 +135,10 @@
   <div class="row"><button class="btn" id="c-yes" type="button">Acepto</button><button class="btn sec" id="c-no" type="button">No acepto</button></div>
 </div></section>
 
-<!-- HU-04 / HU-03 -->
-<section class="view" id="v-perfil"><div class="card">
-  <p class="logo">Movikids</p><h2 id="p-t">Registra a tu hijo y vincula</h2>
+<!-- Perfil y código -->
+<section class="view" id="v-perfil"><div class="card auth-wide">
+  <p class="step-tag">Paso 3 de 3 · Vínculo</p>
+  <h2 id="p-t">Registra a tu hijo y vincula</h2>
   <div class="cols">
     <form id="f-per" novalidate><h3>1 · Perfil del niño</h3>
       <div class="f"><label for="p-nick">Apodo (máximo 20 caracteres)</label><input id="p-nick" maxlength="20" placeholder="Lucho" aria-describedby="p-h p-err"><small id="p-h">No pedimos apellido, foto ni datos sensibles.</small></div>
@@ -104,21 +150,23 @@
       <div class="row"><button class="btn sec" id="share" type="button">Compartir código</button><button class="btn sec" id="regen" type="button">Generar código nuevo</button></div>
       <small>El código anterior queda inválido al generar uno nuevo.</small></div>
   </div>
-  <button class="btn" id="p-next" type="button">Continuar</button><button class="btn sec" id="p-cancel" type="button" hidden>Cancelar</button>
+  <div class="row card-actions"><button class="btn" id="p-next" type="button">Continuar</button><button class="btn sec" id="p-cancel" type="button" hidden>Cancelar</button></div>
 </div></section>
 
-<!-- HU-06 -->
-<section class="view" id="v-limite"><div class="card narrow">
-  <p class="logo">Movikids</p><h2>Elige el tiempo diario de pantalla</h2><p>Te sugerimos 1 hora. Puedes cambiarlo cuando quieras.</p>
+<!-- Límite inicial -->
+<section class="view" id="v-limite"><div class="card narrow auth-center">
+  <p class="step-tag">Límite diario sugerido</p>
+  <h2>Elige el tiempo diario de pantalla</h2><p>Te sugerimos 1 hora. Puedes cambiarlo cuando quieras.</p>
   <div class="step"><button class="round" id="l-m" type="button" aria-label="Restar 15 minutos">−</button><p class="big"><output id="l-v" aria-live="polite">60</output><small>minutos al día</small></p><button class="round" id="l-p" type="button" aria-label="Sumar 15 minutos">+</button></div>
   <div class="bar"><i id="l-bar"></i></div><p class="ends"><span>30 min</span><span>3 h</span></p>
-  <button class="btn" id="l-go" type="button">Continuar</button>
+  <button class="btn block" id="l-go" type="button">Continuar al panel</button>
 </div></section>
 
-<!-- HU-10 / HU-26 / HU-29 / HU-03 -->
+<!-- Dashboard -->
 <section class="view" id="v-inicio">
   <div class="stats"><p class="stat"><b data-b="used" data-f="min"></b>Tiempo usado hoy</p><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p><p class="stat"><b data-b="streak" data-f="days"></b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos</p></div>
   <div id="paused" class="note" hidden><b>Pausa activa.</b> El niño pasa por el Freno amigable. <button class="btn sec" id="resume" type="button">Reanudar</button></div>
+  <div class="note service-note" role="note">🛡 <b>Protección en segundo plano:</b> en la aplicación móvil instalada el límite permanece activo a nivel del sistema aunque el niño cierre la ventana; en este prototipo web también se descuenta el tiempo real transcurrido al reabrir.</div>
   <div class="cols">
     <div>
       <section class="card"><h3>Informe diario de hoy</h3><p id="rep"></p><div class="bar" role="progressbar" aria-label="Tiempo usado hoy" id="pg" aria-valuemin="0" aria-valuemax="100"><i id="pg-i"></i></div>
@@ -130,11 +178,11 @@
           <button class="btn sec" id="dash-age-save" type="button">Actualizar edad</button>
         </div>
         <p class="hint status-inline" id="dash-age-msg" role="status"></p>
-        <div class="row card-actions"><button class="btn sec" id="gen-home-code" type="button">Generar código de vinculación</button><button class="btn sec" id="open-child-card" type="button">Abrir espacio del niño</button></div>
+        <div class="row card-actions"><button class="btn sec" id="gen-home-code" type="button">Generar código de vinculación</button><button class="btn sec" id="open-child-card" type="button">Abrir espacio del niño</button><button class="btn sec" data-go="dibujos" type="button">Ver dibujos (<span id="dash-draw-count">0</span>)</button></div>
       </section>
     </div>
     <div class="quick-col"><h3>Acciones rápidas</h3>
-      <button class="btn block" data-go="control" type="button">Ajustar tiempo</button>
+      <button class="btn block" data-go="control" type="button">Ajustar tiempo y horario nocturno</button>
       <button class="btn sec block" id="pause" type="button">Pausar ahora</button>
       <button class="btn sec block" data-go="reglas" type="button">Reglas y actividades</button>
       <section class="card"><h3>Solicitud pendiente</h3><p id="req">Sin solicitudes.</p><div class="row"><button class="btn" id="req-y" type="button">Aprobar</button><button class="btn sec" id="req-n" type="button">Ahora no</button></div><p class="hint status-inline" id="req-m" role="status"></p></section>
@@ -142,7 +190,7 @@
   </div>
 </section>
 
-<!-- HU-08 / HU-32 -->
+<!-- Control de tiempo y horario nocturno -->
 <section class="view" id="v-control">
   <div class="stats"><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="used" data-f="min"></b>Usado hoy</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p></div>
   <div class="cols">
@@ -151,7 +199,7 @@
     <section class="card"><h3>Reducir tiempo</h3><p class="hint">Rango permitido: 30 min a 3 h en pasos de 15 min.</p><div class="chips" data-adj="-1"><button class="chip on" type="button" data-v="15">−15 min</button><button class="chip" type="button" data-v="30">−30 min</button><button class="chip" type="button" data-v="45">−45 min</button><button class="chip" type="button" data-v="60">−60 min</button></div>
       <div class="f"><label for="a-dn">Minutos a restar (pasos de 15)</label><input id="a-dn" type="number" min="15" max="150" step="15" value="15"></div><button class="btn" id="d-yes" type="button">Aplicar reducción</button><p class="note" id="d-msg" role="status">Si el nuevo límite queda por debajo de lo usado, el tiempo restante será 0.</p></section>
   </div>
-  <section class="card"><h3>Renovación diaria automática</h3><p>A las 00:00 (hora local) el tiempo usado vuelve a 0 automáticamente y el tiempo extra no se acumula. Si hay un horario de descanso vigente, la pantalla de descanso se mantiene hasta que termine.</p>
+  <section class="card"><h3>Renovación diaria automática y descanso nocturno</h3><p>A las 00:00 (hora local) el tiempo usado vuelve a 0 automáticamente y el tiempo extra no se acumula. Si hay un horario de descanso vigente, la pantalla de descanso se mantiene hasta que termine.</p>
     <div class="cols2 schedule-row">
       <label class="chk"><input type="checkbox" id="n-on"> Horario de descanso nocturno vigente</label>
       <div class="row"><div class="f"><label for="n-from">Desde</label><input type="time" id="n-from" value="21:00"></div><div class="f"><label for="n-to">Hasta</label><input type="time" id="n-to" value="07:00"></div></div>
@@ -160,7 +208,7 @@
     <p class="hint status-inline" id="renew-m" role="status"></p></section>
 </section>
 
-<!-- HU-10 / HU-28 / HU-17 / HU-18 / HU-19 -->
+<!-- Informes -->
 <section class="view" id="v-informes">
   <div class="tabs" role="tablist" aria-label="Tipo de informe"><button role="tab" type="button" data-tab="d" aria-selected="true">Diario</button><button role="tab" type="button" data-tab="s" aria-selected="false">Semanal</button><button role="tab" type="button" data-tab="r" aria-selected="false">Rachas y puntos</button></div>
   <section class="card tp" id="t-d" role="tabpanel"><h3>Informe diario</h3><p id="rep2"></p><p>Tiempo extra pedido hoy: <b data-b="extra" data-f="yn"></b></p></section>
@@ -168,30 +216,40 @@
   <section class="card tp" id="t-r" role="tabpanel" hidden><h3>Días cumplidos esta semana</h3><div class="days" id="days-p"></div><p>Un día cuenta como cumplido cuando el niño completó el cierre con la mascota, incluso con tiempo extra aprobado por ti.</p><p>Cuando un día no se cumple, la racha vuelve a cero y la mascota lo anima: «Mañana lo intentamos juntos». No se quitan puntos.</p><div class="stats"><p class="stat"><b data-b="streak" data-f="days"></b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos del niño</p></div></section>
 </section>
 
-<!-- HU-39 / HU-42 -->
+<!-- Galería de dibujos del niño vista por el padre -->
+<section class="view" id="v-dibujos">
+  <section class="card">
+    <h2 style="margin-top:0">Su creatividad, a la vista</h2>
+    <p>Recuerdos creados por <b data-b="kid"></b> al finalizar sus sesiones durante el descanso creativo. Solo los ve la familia vinculada.</p>
+    <div id="p-drawings-grid" class="drawings-grid"></div>
+    <div class="row card-actions"><button class="btn sec" data-go="inicio" type="button">Volver al panel del padre</button></div>
+  </section>
+</section>
+
+<!-- Reglas y actividades -->
 <section class="view" id="v-reglas"><div class="cols">
   <section class="card"><h3>Condiciones previas al uso</h3><p>Elige hasta 3 que el niño debe cumplir antes de usar la pantalla.</p><div id="rules"></div>
     <div class="row"><div class="f"><label for="r-new">Condición propia</label><input id="r-new" maxlength="30"></div><button class="btn sec" id="r-add" type="button">Agregar</button></div>
     <p class="hint status-inline" id="r-m" role="status"></p><p class="note">Así lo verá el niño: <b id="r-prev"></b></p></section>
-  <section class="card"><h3>Actividades sin pantalla permitidas</h3><p>La mascota propondrá 3 al terminar el tiempo.</p><div id="acts"></div>
+  <section class="card"><h3>Actividades sin pantalla permitidas</h3><p>La mascota propondrá 3 al terminar el tiempo. Las marcadas con <b>🌙 Calma nocturna</b> se priorizan antes de dormir.</p><div id="acts"></div>
     <div class="row"><div class="f"><label for="a-new">Actividad propia (máx. 30 caracteres)</label><input id="a-new" maxlength="30"></div><button class="btn sec" id="a-add" type="button">Agregar</button></div>
     <p class="hint status-inline" id="a-m" role="status">Deben quedar al menos 2 actividades activas.</p></section>
 </div><div class="row"><button class="btn" id="rl-save" type="button">Guardar reglas</button><span class="hint" id="rl-m" role="status"></span></div></section>
 
-<!-- HU-27 / HU-38 -->
+<!-- Notificaciones y audio -->
 <section class="view" id="v-notif"><div class="cols">
   <section class="card"><h3>Aviso al terminar la sesión</h3>
     <label class="chk"><input type="checkbox" id="nt-end" checked> Avisarme cuando mi hijo termine su sesión</label><small>Puedes desactivarlo; el dato queda en el informe diario.</small><ul class="list" id="nt-list"></ul></section>
-  <section class="card"><h3>Audio de la mascota</h3>
-    <label class="chk"><input type="checkbox" id="nt-voice" checked> Voz suave de la mascota en los avisos</label><small>Si lo silencias, el aviso visual con texto se mantiene. No se usan sonidos de alarma.</small></section>
+  <section class="card"><h3>Audio suave de la mascota</h3>
+    <label class="chk"><input type="checkbox" id="nt-voice" checked> Voz suave de la mascota en los avisos y mensajes</label><small>Priorizamos guía auditiva cálida (ElevenLabs) sin juegos externos ni alarmas estridentes. Si lo silencias, el aviso visual con texto se mantiene.</small></section>
 </div></section>
 
-<!-- HU-09 -->
+<!-- Privacidad -->
 <section class="view" id="v-privacidad">
   <section class="card"><h3>Consentimiento parental y aviso de privacidad</h3>
     <p>Tu consentimiento expreso está registrado para gestionar el perfil y los tiempos de <b data-b="kid"></b>.</p>
     <dl class="dl">
-      <dt>Qué datos tratamos</dt><dd>Apodo, edad (4 a 9 años), tiempos de uso y rachas.</dd>
+      <dt>Qué datos tratamos</dt><dd>Apodo, edad (4 a 9 años), tiempos de uso, rachas y dibujos guardados localmente.</dd>
       <dt>Para qué</dt><dd>Calcular el tiempo restante y acompañar el cierre amigable sin pantalla.</dd>
       <dt>Quién los ve</dt><dd>Tú como padre o tutor y, solo si tú lo autorizas expresamente, un psicólogo.</dd>
       <dt>Cómo ejercer tus derechos</dt><dd>Puedes solicitar acceso, rectificación, cancelación y oposición escribiendo a privacidad@movikids.app.</dd>
@@ -204,7 +262,7 @@
 
 <!-- ==================== INTERFAZ DEL NIÑO (MÓVIL / WEB) ==================== -->
 <div id="child-app" hidden>
-  <!-- Onboarding niño: HU-05 Vincular / HU-07 Nombrar mascota -->
+  <!-- Onboarding niño: Vincular código / Nombrar mascota y elegir género de voz -->
   <div id="child-auth" hidden>
     <aside id="c-brand" aria-label="Espacio del niño Movikids">
       <p class="c-brand-title">Movikids · Espacio del niño</p>
@@ -213,7 +271,6 @@
       <p id="c-brand-p">Tu mascota te está esperando.</p>
     </aside>
     <div id="c-auth-main">
-      <!-- HU-05 -->
       <section class="c-auth-view" id="cv-link">
         <div class="c-card narrow">
           <h2>Ingresa tu código</h2>
@@ -233,21 +290,29 @@
           </form>
           <p class="hint">No pedimos apellido, foto ni documento.</p>
           <p class="hint" id="pin-hint"></p>
-          <p><button class="link" id="child-exit-auth" type="button">← Volver al panel del padre</button></p>
+          <p><button class="link" id="child-exit-auth" type="button">← Volver al acceso de padres</button></p>
         </div>
       </section>
 
-      <!-- HU-07 -->
       <section class="c-auth-view" id="cv-pet" hidden>
         <div class="c-card">
           <h2>¿Cómo se llama tu mascota?</h2>
-          <p>Ponle un nombre de hasta 12 letras. No te pedimos ningún dato personal.</p>
+          <p>Ponle un nombre amable de hasta 12 letras y elige su voz. No te pedimos ningún dato personal.</p>
           <form id="f-pet" novalidate>
             <div class="f">
               <label for="pet-name">Nombre de tu mascota (máximo 12 letras)</label>
-              <input id="pet-name" maxlength="12" placeholder="Nube">
+              <input id="pet-name" maxlength="12" placeholder="Nube" aria-describedby="pet-err">
               <small>Si no escribes un nombre, te damos uno sugerido («Nube»). Puedes cambiarlo después.</small>
             </div>
+            <fieldset class="f">
+              <legend>Género y voz de tu mascota</legend>
+              <div class="gender-row" role="radiogroup" aria-label="Género de voz de la mascota">
+                <button type="button" class="gender-opt on" data-gender="female" role="radio" aria-checked="true">🎀 Femenina <small>Voz cálida suave</small></button>
+                <button type="button" class="gender-opt" data-gender="male" role="radio" aria-checked="false">🧢 Masculino <small>Voz amigable suave</small></button>
+              </div>
+              <button type="button" class="btn sec" id="pet-voice-test" style="margin-top:8px">🔊 Escuchar ejemplo de voz</button>
+              <p class="hint status-inline" id="pet-voice-note" role="status"></p>
+            </fieldset>
             <p class="err" id="pet-err" role="alert"></p>
             <p class="label-title">Tu mascota tiene 3 estados</p>
             <div class="pet-states">
@@ -255,7 +320,10 @@
               <div class="pet-st"><img src="../assets/images/mascota-aviso.svg" alt="Mascota dando aviso" width="44" height="52"><span>Aviso</span></div>
               <div class="pet-st"><div class="zzz-wrap"><img src="../assets/images/mascota-descanso.svg" alt="Mascota durmiendo" width="44" height="52"><span class="zzz" aria-hidden="true">Zzz</span></div><span>Durmiendo</span></div>
             </div>
-            <button class="btn" type="submit">Listo</button>
+            <div class="row">
+              <button class="btn" type="submit">Listo</button>
+              <button class="btn sec" id="pet-cancel" type="button" hidden>Cancelar</button>
+            </div>
           </form>
         </div>
       </section>
@@ -271,8 +339,9 @@
       </div>
       <button type="button" id="c-navtoggle" aria-expanded="false" aria-controls="c-navlist"><span class="nt-cur"><span id="c-nt-txt">Mi mascota</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
       <div id="c-navlist">
-        <button type="button" data-cgo="mascot" aria-current="page">Mi mascota</button>
-        <button type="button" data-cgo="streak">Mi racha</button>
+        <button type="button" data-cgo="mascot" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.4 2.1 2 3.5 2s2.6-.6 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></svg><span>Mi mascota</span></button>
+        <button type="button" data-cgo="streak"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg><span>Mi racha</span></button>
+        <button type="button" data-cgo="drawings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span>Mis dibujos</span></button>
       </div>
       <p class="c-side-note">Sin ajustes de adulto.<br>Tu familia cuida tus límites.</p>
     </nav>
@@ -280,11 +349,15 @@
     <div id="c-wrap">
       <header id="c-top">
         <h1 id="c-ttl" tabindex="-1">Mi mascota</h1>
-        <p class="who"><span id="c-who"></span> · <button class="link" id="back-parent" type="button">Volver al padre</button></p>
+        <div class="top-right">
+          <span class="who" id="c-who"></span>
+          <button class="pill-switch" id="back-parent" type="button">👨‍👩‍👧 Panel del padre</button>
+        </div>
       </header>
       <main id="c-area">
         <section id="cv-mascot"></section>
         <section id="cv-streak" hidden></section>
+        <section id="cv-drawings" hidden></section>
       </main>
     </div>
   </div>

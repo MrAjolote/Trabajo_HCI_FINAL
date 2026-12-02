@@ -4,18 +4,21 @@ Aplicación web interactiva y responsive basada en los mockups Web/Desktop y Mob
 Solo HTML, CSS y JavaScript (sin dependencias; fuentes Google Fonts: Momo Trust Display y Oxygen Mono).
 
 ## Estructura
-- `index.html` (raíz): redirige a `pages/index.html` para abrir la aplicación en GitHub Pages.
-- `pages/index.html`: contiene la **Interfaz del Padre** y el **Espacio del Niño** (15 HU del padre + 15 HU del niño = 30 HU core).
+- `index.html` (raíz): redirige a `pages/index.html` para abrir directamente la vista de **Iniciar sesión** en GitHub Pages.
+- `pages/index.html`: contiene el acceso unificado, la **Interfaz del Padre** (incluyendo galería **Dibujos**) y el **Espacio del Niño** (incluyendo **Conversa con tu mascota** y **Mis dibujos**).
 - `pages/nino.html`: acceso directo al Espacio del Niño (`pages/index.html#nino`).
-- `css/styles.css` · `js/main.js` · `assets/images/` (`mascota-activa.svg`, `mascota-aviso.svg`, `mascota-descanso.svg`) · `docs/` · `favicon.ico` · `.gitignore`.
+- `css/styles.css` · `js/main.js` · `assets/images/` (`mascota-activa.svg`, `mascota-aviso.svg`, `mascota-descanso.svg`) · `docs/criterios-diseno-ux.md` · `docs/cambios-ca.md` · `favicon.ico`.
 
 ## Despliegue en GitHub Pages
-Settings → Pages → Deploy from a branch → `main` / `(root)`. La URL abre `index.html` y redirige a `pages/index.html`.
+Settings → Pages → Deploy from a branch → `main` / `(root)`. La URL abre `index.html` y redirige a `pages/index.html` directamente en el inicio de sesión unificado.
 
-## Datos de prueba y persistencia
-- Cuenta demo: `padre@movikids.app` / `movikids1` (o crea una cuenta nueva con HU-01 → HU-09 → HU-04/HU-03 → HU-06).
-- Los datos agregados (cuentas, perfiles de niños, reglas, actividades, límites, códigos, rachas y puntos) se guardan en `localStorage` (`movikids_state_v1`) para que no se pierdan al cerrar o recargar la página.
-- El audio suave de la mascota (`speechSynthesis`) se detiene automáticamente al cambiar de vista, cambiar entre Padre y Niño, silenciar en Notificaciones o salir de la página.
+## Datos de prueba, IA, Voz y Persistencia
+- Cuenta demo: `padre@movikids.app` / `movikids1` (botón rápido **Entrar con demo** en la pantalla inicial, o crea una cuenta nueva con HU-01 → HU-09 → HU-04/HU-03 → HU-06).
+- **Chat con la mascota (Gemini API):** en `Mi mascota`, el niño conversa mediante mensajes o chips rápidos con respuestas adaptadas a su edad (`gemini-3.5-flash-lite` / `gemini-4-hydrogen`) y moderación léxica preventiva.
+- **Voz diferenciada por género (ElevenLabs API):** al nombrar o editar su mascota, el niño elige voz femenina (`nH81SxhcPaX89XdDlp2m`) o masculina (`94zOad0g7T7K4oa7zhDq`), con respaldo automático a voces estándar de ElevenLabs en plan gratuito (`EXAVITQu4vr4xnSDxMaL` / `TX3LPaxmHKxFdv7VOQHJ`) y síntesis del navegador si no hay red. El audio se corta de inmediato (`stopAudio()`) al cambiar de vista, modo o silenciar.
+- **Descanso creativo y galerías:** al tocar a la mascota dormida o elegir `🎨 Dibujar`, el niño recorre los 4 pasos (*Descanso creativo* → *Capturar dibujo* → *Revisar captura* → *Dibujo guardado*), guardando sus paisajes tanto en **Mis dibujos** (niño) como en **Dibujos** (padre).
+- **Persistencia e historial:** todos los datos y el tiempo real transcurrido (`lastTickAt`) se guardan en `localStorage` (`movikids_state_v1`), y la navegación soporta el botón *Atrás* del navegador (`History API`).
+- Ver detalle de principios UX, heurísticas y diseño inclusivo en `docs/criterios-diseno-ux.md`.
 
 ## 30 HU core implementadas
 
