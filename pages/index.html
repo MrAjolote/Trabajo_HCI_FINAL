@@ -166,6 +166,10 @@
 <section class="view" id="v-inicio">
   <div class="stats"><p class="stat"><b data-b="used" data-f="min"></b>Tiempo usado hoy</p><p class="stat"><b data-b="limit"></b>Límite diario (min)</p><p class="stat"><b data-b="left" data-f="min"></b>Tiempo restante</p><p class="stat"><b data-b="streak" data-f="days"></b>Racha actual</p><p class="stat"><b data-b="points"></b>Puntos</p></div>
   <div id="paused" class="note" hidden><b>Pausa activa.</b> El niño pasa por el Freno amigable. <button class="btn sec" id="resume" type="button">Reanudar</button></div>
+  <div id="play-signal" class="note play-signal" role="status" aria-live="polite" hidden>
+    <span>⚽ <b>¡Señal de <span data-b="kid"></span>!</b> Quiere jugar fútbol contigo (<span id="play-signal-act">Jugar con la pelota</span>).</span>
+    <button class="btn" id="play-ack" type="button">¡Vamos a jugar! · Entendido</button>
+  </div>
   <div class="note service-note" role="note">🛡 <b>Protección en segundo plano:</b> en la aplicación móvil instalada el límite permanece activo a nivel del sistema aunque el niño cierre la ventana; en este prototipo web también se descuenta el tiempo real transcurrido al reabrir.</div>
   <div class="cols">
     <div>

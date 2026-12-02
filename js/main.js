@@ -50,7 +50,8 @@ const ACT_ICONS = {
   'Jugar con muñecas': '🪆'
 };
 const CALM_ACTS = new Set(['Dibujar', 'Escuchar un cuento', 'Jugar con muñecas', 'Jugar con juguetes']);
-const actIcon = name => ACT_ICONS[name] || '✨';
+const isSoccerAct = name => /pelota|futbol|fútbol|balon|balón/i.test(String(name || ''));
+const actIcon = name => ACT_ICONS[name] || (isSoccerAct(name) ? '⚽' : '✨');
 const isCalmAct = name => CALM_ACTS.has(name) || /dibuj|cuento|pint|leer|dormir|armar|muñec|rompecabez/i.test(name);
 
 /* ---------- Filtro de Moderación Léxica Infantil (HU-07 / Evaluación Clínica) ---------- */
@@ -609,6 +610,7 @@ function makeChild(nick, age, demo = false) {
         { t: 'terminó su tiempo de hoy', s: 'Con 10 min extra aprobados', w: 'Ayer' }
       ],
       kidPhase: 'active', chosenActivity: null, farewellOption: 'Buenas noches',
+      footballSignal: null,
       chat: baseChat, drawings: [], drawStep: 'intro', draftDrawingUrl: '', draftDrawingTitle: 'Mi paisaje'
     };
   }
@@ -622,6 +624,7 @@ function makeChild(nick, age, demo = false) {
     calendar: Array(31).fill('—'), todayDay: 10, lastResetDate: today,
     code: null, exp: 0, nt: [],
     kidPhase: 'active', chosenActivity: null, farewellOption: 'Buenas noches',
+    footballSignal: null,
     chat: baseChat, drawings: [], drawStep: 'intro', draftDrawingUrl: '', draftDrawingTitle: 'Mi paisaje'
   };
 }
@@ -639,7 +642,7 @@ function defaultState() {
     voice: true, notify: true, lastTickAt: null,
     night: { on: false, from: '21:00', to: '07:00' },
     rules: { 'Terminar la tarea': 1, 'Terminar de comer': 1, 'Ordenar los juguetes': 0, 'Cepillarse los dientes': 0 },
-    acts: { 'Dibujar': 1, 'Escuchar un cuento': 1, 'Jugar con muñecas': 1, 'Jugar con juguetes': 0, 'Ayudar en casa': 0, 'Jugar con la pelota': 0 },
+    acts: { 'Dibujar': 1, 'Jugar con la pelota': 1, 'Escuchar un cuento': 1, 'Jugar con muñecas': 0, 'Jugar con juguetes': 0, 'Ayudar en casa': 0 },
     age: null, draft: 60,
     drafts: { rMail: '', pNick: '', pAge: null, rNew: '', aNew: '', petName: '', pin: ['', '', '', ''] }
   };
@@ -660,7 +663,7 @@ const PER = [
   'warn5Dismissed', 'paused', 'done', 'streak', 'points', 'lastEarned', 'lastBonus',
   'use', 'prevAvg', 'days', 'calendar', 'todayDay', 'lastResetDate', 'code', 'exp',
   'nt', 'petName', 'petGender', 'petNamed', 'linked', 'kidPhase', 'chosenActivity',
-  'farewellOption', 'chat', 'drawings', 'drawStep', 'draftDrawingUrl', 'draftDrawingTitle'
+  'farewellOption', 'footballSignal', 'chat', 'drawings', 'drawStep', 'draftDrawingUrl', 'draftDrawingTitle'
 ];
 
 const stash = () => {
@@ -822,6 +825,7 @@ function applyDailyRenewalToChild(k) {
   k.done = false;
   k.paused = false;
   k.chosenActivity = null;
+  k.footballSignal = null;
   k.drawStep = 'intro';
   k.lastResetDate = localDay();
   k.kidPhase = isInRestSchedule() ? 'rest' : 'active';
@@ -1186,6 +1190,12 @@ function render() {
     : left() > 0 ? 'Estado: dentro del límite' : 'Estado: terminó el tiempo de hoy';
   $('#rep-done').textContent = S.done ? 'sí' : 'no';
   $('#paused').hidden = !S.paused;
+  if ($('#play-signal')) {
+    $('#play-signal').hidden = !S.footballSignal;
+    if (S.footballSignal && $('#play-signal-act')) {
+      $('#play-signal-act').textContent = S.footballSignal.act || 'Jugar con la pelota';
+    }
+  }
   const r = S.pending;
   $('#req').textContent = r ? `${S.kid.nick} pidió «un ratito más»: ${r.min} min. Le quedan ${left()} min.` : 'Sin solicitudes pendientes.';
   $('#req-y').disabled = $('#req-n').disabled = !r;
@@ -1241,7 +1251,7 @@ function render() {
   $('#r-prev').textContent = `Hoy: ${fm(S.limit)} · Primero: ${sel(S.rules).join(', ').toLowerCase() || '—'}`;
   $('#nt-end').checked = !!S.notify;
   $('#nt-voice').checked = !!S.voice;
-  const nts = S.notify ? S.nt : [];
+  const nts = S.notify ? S.nt : (S.nt || []).filter(n => n && n.force);
   $('#nt-list').replaceChildren(...(nts.length ? nts.map(n => h('li', {}, h('span', {}, `${S.kid.nick} ${n.t}`, h('small', {}, n.s)), n.w)) : [h('li', {}, 'Sin avisos todavía.')]));
 
   renderParentDrawings();
@@ -1397,6 +1407,14 @@ $('#pause').onclick = () => ask('¿Pausar ahora?', 'El niño verá «Mamá/Papá
   S.paused = true; S.kidPhase = 'dimmed'; resetDimAndCountdown(); render(); saveState();
 });
 $('#resume').onclick = () => { S.paused = false; S.kidPhase = 'active'; resetDimAndCountdown(); render(); saveState(); };
+if ($('#play-ack')) {
+  $('#play-ack').onclick = () => {
+    S.footballSignal = null;
+    stash();
+    render();
+    saveState();
+  };
+}
 $('#req-y').onclick = () => {
   if (!S.pending) return;
   const add = S.pending.min;
@@ -1693,7 +1711,7 @@ function getThreeActivities() {
     if (pool.length >= 3) break;
     if (!pool.includes(a)) pool.push(a);
   }
-  const fallback = ['Dibujar', 'Escuchar un cuento', 'Jugar con muñecas'];
+  const fallback = ['Dibujar', 'Jugar con la pelota', 'Escuchar un cuento'];
   for (const a of fallback) {
     if (pool.length >= 3) break;
     if (!pool.includes(a)) pool.push(a);
@@ -1705,6 +1723,21 @@ function getThreeActivities() {
   const top3 = pool.slice(0, 3);
   if (checked.includes('Dibujar') && !top3.includes('Dibujar')) top3[0] = 'Dibujar';
   return top3;
+}
+
+function sendFootballSignalToParent(k, act) {
+  k.footballSignal = { act, time: shortDateLabel() };
+  if (!Array.isArray(k.nt)) k.nt = [];
+  if (!k.nt.length || !k.nt[0].t.includes('quiere jugar fútbol')) {
+    k.nt.unshift({
+      t: 'quiere jugar fútbol contigo ⚽',
+      s: `Seleccionó «${act}» al terminar su sesión`,
+      w: 'Ahora',
+      force: true
+    });
+  }
+  stash();
+  saveState();
 }
 
 /* ---------- Flujo de 4 pantallas: Descanso Creativo (Dibujar paisaje) ---------- */
@@ -2002,8 +2035,7 @@ function renderChildDrawings(k, pet) {
     grid,
     h('div', { className: 'row card-actions' },
       h('button', { className: 'btn', type: 'button', onclick: () => goChild('mascot') }, 'Volver a mi mascota'),
-      h('button', { className: 'btn sec', type: 'button', onclick: () => { S.kidPhase = 'rest'; goChild('mascot'); } }, 'Seguir descansando'),
-      h('button', { className: 'btn mint', type: 'button', onclick: openLandscapeDrawing }, '🎨 Dibujar un paisaje')
+      h('button', { className: 'btn sec', type: 'button', onclick: () => { S.kidPhase = 'rest'; goChild('mascot'); } }, 'Seguir descansando')
     )
   );
   $('#cv-drawings').replaceChildren(wrap);
@@ -2055,7 +2087,7 @@ function renderChild() {
   const titles = {
     active: 'Mi mascota', warn5: 'Mi mascota', dimmed: 'Hora de descansar',
     farewell: 'Hora de dormir', celebrate: '¡Muy bien!', activities: 'Descanso',
-    activity_chosen: 'Descanso creativo', rest: 'Descanso', encouragement: 'Mi mascota'
+    activity_chosen: 'Descanso', rest: 'Descanso', encouragement: 'Mi mascota'
   };
   $('#c-ttl').textContent = titles[k.kidPhase] || 'Mi mascota';
 
@@ -2179,23 +2211,25 @@ function renderChild() {
     return;
   }
 
-  // Elegir actividad sin pantalla (tocar mascota dormida o elegir Dibujar abre el flujo de paisaje)
+  // Elegir actividad sin pantalla (lista inicial y al pulsar «Elegir otra actividad»)
   if (k.kidPhase === 'activities') {
+    const hasDrawOption = activeActs.includes('Dibujar');
+    const mascotVisual = h('div', { className: 'zzz-wrap' },
+      h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} descansando`, width: 200, height: 234 }),
+      h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
+    );
     const leftCard = h('section', { className: 'kid-hero' },
       h('h2', {}, '¿Qué quieres hacer ahora?'),
-      h('button', {
-        type: 'button',
-        className: 'mascot-btn',
-        'aria-label': `Interactuar con ${pet} para dibujar un paisaje`,
-        title: `Toca a ${pet} para dibujar un paisaje`,
-        onclick: openLandscapeDrawing
-      },
-        h('div', { className: 'zzz-wrap' },
-          h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} descansando`, width: 200, height: 234 }),
-          h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
-        )
-      ),
-      h('p', { className: 'kid-sub' }, `Elige una actividad sin pantalla o toca a ${pet} para dibujar un paisaje juntos.`)
+      hasDrawOption
+        ? h('button', {
+            type: 'button',
+            className: 'mascot-btn',
+            'aria-label': `Interactuar con ${pet} para dibujar un paisaje`,
+            title: `Toca a ${pet} para dibujar un paisaje`,
+            onclick: openLandscapeDrawing
+          }, mascotVisual)
+        : mascotVisual,
+      h('p', { className: 'kid-sub' }, 'Elige una actividad sin pantalla con tu mascota.')
     );
     const rightCard = h('section', { className: 'kid-panel white' },
       h('h3', {}, 'Fuera de la pantalla'),
@@ -2208,6 +2242,7 @@ function renderChild() {
               openLandscapeDrawing();
             } else {
               k.chosenActivity = act;
+              if (isSoccerAct(act)) sendFootballSignalToParent(k, act);
               setChildPhase('activity_chosen');
             }
           }
@@ -2219,24 +2254,29 @@ function renderChild() {
     return;
   }
 
-  // Actividad elegida: si es Dibujar, mostrar el flujo de 4 pasos de los wireframes
+  // Actividad elegida: si es Dibujar, mostrar el flujo de 4 pasos; en otras actividades NO mostrar el botón de dibujo
   if (k.kidPhase === 'activity_chosen') {
     const act = k.chosenActivity || activeActs[0] || 'Dibujar';
     if (act === 'Dibujar') {
       renderCreativeDrawingFlow(k, pet);
       return;
     }
+    const soccerSelected = isSoccerAct(act);
     const leftCard = h('section', { className: 'kid-hero' },
       h('span', { className: 'kid-msg-icon', 'aria-hidden': 'true' }, actIcon(act)),
       h('h2', {}, `¡Hora de ${act.toLowerCase()}!`),
       h('img', { className: 'mascot', src: '../assets/images/mascota-activa.svg', alt: `${pet} feliz`, width: 200, height: 234 }),
-      h('p', { className: 'kid-sub' }, 'Esta actividad se disfruta fuera de la pantalla.')
+      h('p', { className: 'kid-sub' }, soccerSelected
+        ? '¡Le avisamos a mamá o papá que quieres jugar fútbol fuera de la pantalla!'
+        : 'Esta actividad se disfruta fuera de la pantalla.')
     );
     const rightCard = h('section', { className: 'kid-panel white' },
       h('h3', {}, `${actIcon(act)} ${act}`),
       h('p', {}, 'Tu mascota celebra tu elección. No tienes que completar nada más aquí.'),
+      soccerSelected
+        ? h('p', { className: 'note', role: 'status' }, '⚽ Señal enviada al panel de mamá o papá indicando que quieres jugar fútbol.')
+        : null,
       h('div', { className: 'kid-opts' },
-        h('button', { className: 'btn mint', type: 'button', onclick: openLandscapeDrawing }, `🎨 Dibujar un paisaje con ${pet}`),
         h('button', { className: 'btn sec', type: 'button', onclick: () => setChildPhase('activities') }, 'Elegir otra actividad'),
         h('button', { className: 'btn', type: 'button', onclick: () => setChildPhase('rest') }, `Dejar a ${pet} descansar`)
       )
@@ -2245,31 +2285,20 @@ function renderChild() {
     return;
   }
 
-  // Pantalla de descanso final (tocar a la mascota dormida también abre el descanso creativo)
+  // Pantalla de descanso final (acceso a la lista inicial de actividades sin botón fijo de dibujo)
   if (k.kidPhase === 'rest') {
     const restMsg = isInRestSchedule()
       ? `Horario de descanso activo hasta las ${S.night.to}.`
       : 'Tu tiempo vuelve a estar disponible cuando se renueve el día.';
     const restCard = h('section', { className: 'kid-rest' },
       h('h2', {}, '¡Hasta mañana! Hora de descansar'),
-      h('button', {
-        type: 'button',
-        className: 'mascot-btn',
-        'aria-label': `Interactuar con ${pet} para dibujar un paisaje`,
-        title: `Toca a ${pet} para dibujar un paisaje`,
-        onclick: openLandscapeDrawing
-      },
-        h('div', { className: 'zzz-wrap' },
-          h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} durmiendo`, width: 200, height: 234 }),
-          h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
-        )
+      h('div', { className: 'zzz-wrap' },
+        h('img', { className: 'mascot', src: '../assets/images/mascota-descanso.svg', alt: `${pet} durmiendo`, width: 200, height: 234 }),
+        h('span', { className: 'zzz lg', 'aria-hidden': 'true' }, 'Zzz')
       ),
-      h('p', { className: 'kid-sub' }, `${pet} está durmiendo. Si quieres, tócalo para dibujar un paisaje en papel y guardarlo.`),
+      h('p', { className: 'kid-sub' }, `${pet} está durmiendo. Tú también puedes descansar de la pantalla.`),
       h('p', { className: 'hint' }, restMsg),
-      h('div', { className: 'row' },
-        h('button', { className: 'btn', type: 'button', onclick: openLandscapeDrawing }, `🎨 Dibujar un paisaje con ${pet}`),
-        h('button', { className: 'btn sec', type: 'button', onclick: () => setChildPhase('activities') }, '✨ Otras actividades sin pantalla')
-      )
+      h('button', { className: 'btn sec', type: 'button', onclick: () => setChildPhase('activities') }, '✨ Elegir una actividad sin pantalla')
     );
     $('#cv-mascot').replaceChildren(restCard);
     return;

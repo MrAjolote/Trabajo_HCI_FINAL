@@ -111,6 +111,8 @@ small{display:block;font-size:11px;margin-top:4px}
 .err-box{color:var(--warn);border-color:#e9b4ad;background:#fff4f2;font-family:"Momo Trust Display",sans-serif;margin-bottom:12px}
 .hint,.meta,.mono{font-size:12px}.mono{word-break:break-all}
 .note{background:var(--mint);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12px;margin-bottom:14px}
+.play-signal{background:#e6faf2;border:2px solid #0b8f5a;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
+.play-signal .btn{margin:0;min-height:38px;padding:6px 16px}
 .service-note{background:#f3fafc;border-color:#a6dce3;line-height:1.5}
 .calm-tag{display:inline-flex;align-items:center;gap:4px;background:#eef6ff;border:1px solid #8bb9fe;color:#163254;border-radius:999px;padding:1px 8px;font-size:11px;font-family:"Momo Trust Display",sans-serif;margin-left:6px}
 .chk{display:flex;gap:10px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
